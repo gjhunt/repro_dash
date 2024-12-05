@@ -1,0 +1,86 @@
+# Base Image
+FROM ubuntu:24.04
+
+# Environment
+WORKDIR /root
+ENV USER=root
+ENV DISPLAY=:1
+
+# Install packages
+RUN apt-get update
+RUN apt-get -y upgrade
+
+RUN apt-get install wget -y
+
+RUN apt-get install -y dbus-x11
+RUN apt-get install -y xfce4 xfce4-goodies
+RUN apt-get install -y x11vnc
+RUN apt-get install xvfb -y
+
+WORKDIR /root/.startup_files
+RUN apt-get install -y git
+RUN git clone https://github.com/novnc/noVNC.git
+WORKDIR /root
+
+
+# install firefox
+RUN install -d -m 0755 /etc/apt/keyrings
+RUN wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- | tee /etc/apt/keyrings/packages.mozilla.org.asc > /dev/null
+RUN gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc | awk '/pub/{getline; gsub(/^ +| +$/,""); if($0 == "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3") print "\nThe key fingerprint matches ("$0").\n"; else print "\nVerification failed: the fingerprint ("$0") does not match the expected one.\n"}'
+RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
+RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
+RUN apt-get update && apt-get install -y firefox 
+
+# more system libraries
+RUN apt-get install nginx -y
+RUN apt-get install r-base -y
+RUN apt-get install wget -y
+RUN apt-get install python3-venv -y
+RUN apt-get install pipx -y
+RUN apt-get install cmake -y
+
+# for nginx
+EXPOSE 80
+
+# install pip and jupyterlab and R globally as root
+RUN apt install python3-pip -y
+RUN echo "jupyter\n jupytext" > requirements.txt
+RUN pip install -r requirements.txt --break-system-packages
+RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
+
+# get install2.r script working so docker build fails if package fails to install
+ARG R_LIB=/usr/local/lib/R/site-library
+COPY --chown=root:root system_files/install2.r .
+
+# install specific packages
+RUN mkdir -p ${R_LIB}
+RUN R -e "install.packages('docopt', dependencies=TRUE, lib = '${R_LIB}')"
+
+RUN pipx install jupytext
+RUN pipx install nbstripout
+RUN echo export 'PATH="$PATH:/home/rep/.local/bin"' >> ~/.bashrc
+
+RUN mkdir -p /root/.logs
+RUN mkdir -p /root/analysis
+
+WORKDIR /root/.startup_files
+COPY --chown=root:root system_files/startup.sh startup.sh
+COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
+COPY --chown=root:root system_files/jupyter_startup.sh jupyter_startup.sh
+COPY ./system_files/xstartup.sh /root/.startup_files/xstartup.sh
+COPY --chown=root:root system_files/welcome_message.sh welcome_message.sh
+
+COPY --chown=root:root system_files/index.html /var/www/html/index.nginx-debian.html
+COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
+COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
+
+WORKDIR /root/
+
+#RUN Rscript install2.r --error -l ${R_LIB} ggplot2
+
+COPY --chown=root:root ./files ./analysis
+
+RUN mv install2.r .startup_files/install2.r
+RUN mv requirements.txt .startup_files/requirements.txt
+
+ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        function copyText(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            // Change button style on click for visual feedback
+            const button = document.getElementById('copy-button');
+            button.textContent = 'Copied!';
+            setTimeout(() => {
+                button.textContent = 'Copy Command';
+            }, 1500);
+        }
+    </script>
+</head>
+<body>
+    <header>
+        <h1>Analysis Dashboard</h1>
+    </header>
+    <main>
+        <section class="grid">
+            <div class="tile jupyterlab">
+                <h2>Access JupyterLab</h2>
+                <p>To access jupyter lab click below:</p>
+                <a href="http://localhost:8888" target="_blank" class="button inline">Launch JupyterLab</a>
+            </div>
+            <div class="tile files">
+                <h2>View Files</h2>
+                <p>Click below to view files directly:</p>
+                <a href="http://localhost:8886/files/" target="_blank" class="button inline">View Files</a>
+            </div>
+            <div class="tile Desktop">
+                <h2>View Desktop Environment</h2>
+                <p>Click below to open a virtual desktop environment:</p>
+                <a href="localhost:8887/vnc.html?host=localhost&port=8887" target="_blank" class="button inline">Open Desktop</a>
+            </div>
+            <div class="tile export">
+                <h2>Export Files</h2>
+                <p>Copy all files from the container's <code>/root/analysis</code> directory to your local system:</p>
+                <pre><code id="podman-command">podman cp analysis:/root/analysis ./analysis_files</code></pre>
+                <button id="copy-button" class="button inline" onclick="copyText(document.getElementById('podman-command').textContent)">Copy Command</button>
+            </div>
+        </section>
+    </main>
+    <footer>
+    
+    </footer>
+</body>
+</html>

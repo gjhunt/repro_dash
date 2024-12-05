@@ -1,0 +1,1 @@
+nohup nginx > /root/.logs/nginx_error.log 2>&1 & 
