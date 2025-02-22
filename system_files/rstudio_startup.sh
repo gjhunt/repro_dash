@@ -1,0 +1,1 @@
+nohup rstudio-server start > /root/.logs/rstudio_error.log 2>&1 & 

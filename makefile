@@ -9,7 +9,8 @@ run:
 		-p 127.0.0.1:8888:8888 \
 		-p 127.0.0.1:8886:80 \
 		-p 127.0.0.1:5901:5901 \
-		--name analysis gjhunt/desktop
+		-p 127.0.0.1:8885:8787 \
+		--name analysis gjhunt/repro_dash
 
 build:
-	podman build -t gjhunt/desktop .
+	podman build -t gjhunt/repro_dash .

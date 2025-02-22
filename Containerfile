@@ -1,10 +1,15 @@
 # Base Image
 FROM ubuntu:24.04
 
+ARG FILE_ROOT=/root
+ARG R_LIB=/usr/local/lib/R/site-library
+
 # Environment
-WORKDIR /root
+WORKDIR ${FILE_ROOT}
 ENV USER=root
 ENV DISPLAY=:1
+# for nginx
+EXPOSE 80
 
 # Install packages
 RUN apt-get update
@@ -17,10 +22,11 @@ RUN apt-get install -y xfce4 xfce4-goodies
 RUN apt-get install -y x11vnc
 RUN apt-get install xvfb -y
 
-WORKDIR /root/.startup_files
+# novnc
+WORKDIR ${FILE_ROOT}/.startup_files
 RUN apt-get install -y git
 RUN git clone https://github.com/novnc/noVNC.git
-WORKDIR /root
+WORKDIR ${FILE_ROOT}
 
 
 # install firefox
@@ -39,9 +45,6 @@ RUN apt-get install python3-venv -y
 RUN apt-get install pipx -y
 RUN apt-get install cmake -y
 
-# for nginx
-EXPOSE 80
-
 # install pip and jupyterlab and R globally as root
 RUN apt install python3-pip -y
 RUN echo "jupyter\n jupytext" > requirements.txt
@@ -49,7 +52,6 @@ RUN pip install -r requirements.txt --break-system-packages
 RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
 
 # get install2.r script working so docker build fails if package fails to install
-ARG R_LIB=/usr/local/lib/R/site-library
 COPY --chown=root:root system_files/install2.r .
 
 # install specific packages
@@ -58,29 +60,43 @@ RUN R -e "install.packages('docopt', dependencies=TRUE, lib = '${R_LIB}')"
 
 RUN pipx install jupytext
 RUN pipx install nbstripout
-RUN echo export 'PATH="$PATH:/home/rep/.local/bin"' >> ~/.bashrc
 
-RUN mkdir -p /root/.logs
-RUN mkdir -p /root/analysis
+RUN mkdir -p ${FILE_ROOT}/.logs
+RUN mkdir -p ${FILE_ROOT}/analysis
 
-WORKDIR /root/.startup_files
+WORKDIR ${FILE_ROOT}/.startup_files
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
 COPY --chown=root:root system_files/jupyter_startup.sh jupyter_startup.sh
-COPY ./system_files/xstartup.sh /root/.startup_files/xstartup.sh
+COPY --chown=root:root system_files/rstudio_startup.sh rstudio_startup.sh
+COPY ./system_files/xstartup.sh xstartup.sh
 COPY --chown=root:root system_files/welcome_message.sh welcome_message.sh
 
 COPY --chown=root:root system_files/index.html /var/www/html/index.nginx-debian.html
 COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
-WORKDIR /root/
+# RStudio
+RUN apt-get install -y gdebi-core
+RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2024.09.1-394-amd64.deb
+RUN gdebi -n rstudio-server-2024.09.1-394-amd64.deb
+COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
+RUN sudo apt install -y pandoc
+RUN sudo apt install -y texlive
 
-#RUN Rscript install2.r --error -l ${R_LIB} ggplot2
+RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
+RUN gdebi -n quarto-1.6.39-linux-amd64.deb
+
+RUN apt-get install -y texlive-xetex
+
+WORKDIR ${FILE_ROOT}
+
+RUN Rscript install2.r --error -l ${R_LIB} rmarkdown
 
 COPY --chown=root:root ./files ./analysis
 
-RUN mv install2.r .startup_files/install2.r
+#RUN mv install2.r .startup_files/install2.r
 RUN mv requirements.txt .startup_files/requirements.txt
+RUN echo export 'PATH="$PATH:/root/.local/bin"' >> ~/.bashrc
 
 ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]
