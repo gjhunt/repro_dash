@@ -1,5 +1,5 @@
 # Base Image
-FROM ubuntu:24.04
+FROM ubuntu:20.04
 
 ARG FILE_ROOT=/root
 ARG R_LIB=/usr/local/lib/R/site-library
@@ -10,6 +10,9 @@ ENV USER=root
 ENV DISPLAY=:1
 # for nginx
 EXPOSE 80
+
+ARG DEBIAN_FRONTEND=noninteractive
+ENV TZ=US/Eastern
 
 # Install packages
 RUN apt-get update
@@ -39,16 +42,27 @@ RUN apt-get update && apt-get install -y firefox
 
 # more system libraries
 RUN apt-get install nginx -y
-RUN apt-get install r-base -y
 RUN apt-get install wget -y
 RUN apt-get install python3-venv -y
 RUN apt-get install pipx -y
 RUN apt-get install cmake -y
 
+# install R 4.4
+# install two helper packages we need
+RUN apt-get install --no-install-recommends software-properties-common dirmngr -y
+# add the signing key (by Michael Rutter) for these repos
+# To verify key, run gpg --show-keys /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc 
+# Fingerprint: E298A3A825C0D65DFD57CBB651716619E084DAB9
+RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
+# add the repo from CRAN -- lsb_release adjusts to 'noble' or 'jammy' or ... as needed
+RUN add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
+# install R itself
+RUN apt-get install --no-install-recommends r-base -y
+
 # install pip and jupyterlab and R globally as root
 RUN apt install python3-pip -y
 RUN echo "jupyter\n jupytext" > requirements.txt
-RUN pip install -r requirements.txt --break-system-packages
+RUN pip install -r requirements.txt
 RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
 
 # get install2.r script working so docker build fails if package fails to install
@@ -78,7 +92,7 @@ COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 # RStudio
 RUN apt-get install -y gdebi-core
-RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2024.09.1-394-amd64.deb
+RUN wget https://download2.rstudio.org/server/focal/amd64/rstudio-server-2024.09.1-394-amd64.deb
 RUN gdebi -n rstudio-server-2024.09.1-394-amd64.deb
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
 RUN sudo apt install -y pandoc
@@ -98,5 +112,7 @@ COPY --chown=root:root ./files ./analysis
 #RUN mv install2.r .startup_files/install2.r
 RUN mv requirements.txt .startup_files/requirements.txt
 RUN echo export 'PATH="$PATH:/root/.local/bin"' >> ~/.bashrc
+
+RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
 
 ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]
