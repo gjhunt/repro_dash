@@ -1,5 +1,5 @@
 # Base Image
-FROM ubuntu:20.04
+FROM ubuntu:24.04
 
 ARG FILE_ROOT=/root
 ARG R_LIB=/usr/local/lib/R/site-library
@@ -62,7 +62,7 @@ RUN apt-get install --no-install-recommends r-base -y
 # install pip and jupyterlab and R globally as root
 RUN apt install python3-pip -y
 RUN echo "jupyter\n jupytext" > requirements.txt
-RUN pip install -r requirements.txt
+RUN pip install --break-system-packages -r requirements.txt
 RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
 
 # get install2.r script working so docker build fails if package fails to install
@@ -92,8 +92,8 @@ COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 # RStudio
 RUN apt-get install -y gdebi-core
-RUN wget https://download2.rstudio.org/server/focal/amd64/rstudio-server-2024.09.1-394-amd64.deb
-RUN gdebi -n rstudio-server-2024.09.1-394-amd64.deb
+RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05.1-513-amd64.deb
+RUN gdebi -n rstudio-server-2025.05.1-513-amd64.deb
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
 RUN sudo apt install -y pandoc
 RUN sudo apt install -y texlive
