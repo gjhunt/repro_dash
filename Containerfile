@@ -15,22 +15,34 @@ ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=US/Eastern
 
 # Install packages
-RUN apt-get update
-RUN apt-get -y upgrade
-
-RUN apt-get install wget -y
-
-RUN apt-get install -y dbus-x11
-RUN apt-get install -y xfce4 xfce4-goodies
-RUN apt-get install -y x11vnc
-RUN apt-get install xvfb -y
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends wget \
+    dbus-x11 \
+    xfce4 \
+    xfce4-goodies \
+    x11vnc xvfb \
+    git \
+    nginx \ 
+    python3-venv \
+    pipx \
+    cmake \
+    software-properties-common \
+    dirmngr \
+    python3-pip \
+    gdebi-core \
+    pandoc \
+    build-essential \
+    libcurl4-openssl-dev \
+    libssl-dev \
+    zlib1g-dev \
+    libxml2-dev \
+    libxslt1-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # novnc
 WORKDIR ${FILE_ROOT}/.startup_files
-RUN apt-get install -y git
 RUN git clone https://github.com/novnc/noVNC.git
 WORKDIR ${FILE_ROOT}
-
 
 # install firefox
 RUN install -d -m 0755 /etc/apt/keyrings
@@ -40,16 +52,8 @@ RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://pac
 RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
 RUN apt-get update && apt-get install -y firefox 
 
-# more system libraries
-RUN apt-get install nginx -y
-RUN apt-get install wget -y
-RUN apt-get install python3-venv -y
-RUN apt-get install pipx -y
-RUN apt-get install cmake -y
-
 # install R 4.4
 # install two helper packages we need
-RUN apt-get install --no-install-recommends software-properties-common dirmngr -y
 # add the signing key (by Michael Rutter) for these repos
 # To verify key, run gpg --show-keys /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc 
 # Fingerprint: E298A3A825C0D65DFD57CBB651716619E084DAB9
@@ -58,19 +62,14 @@ RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc |
 RUN add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
 # install R itself
 RUN apt-get install --no-install-recommends r-base -y
+RUN mkdir -p ${R_LIB}
+RUN R -e "install.packages('pak', dependencies=TRUE, lib = '${R_LIB}')"
+RUN R -e "pak::pkg_install('IRkernel', lib = '${R_LIB}')"
 
 # install pip and jupyterlab and R globally as root
-RUN apt install python3-pip -y
 RUN echo "jupyter\n jupytext" > requirements.txt
 RUN pip install --break-system-packages -r requirements.txt
-RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
-
-# get install2.r script working so docker build fails if package fails to install
-COPY --chown=root:root system_files/install2.r .
-
-# install specific packages
-RUN mkdir -p ${R_LIB}
-RUN R -e "install.packages('docopt', dependencies=TRUE, lib = '${R_LIB}')"
+RUN R -e "IRkernel::installspec(user=FALSE)"
 
 RUN pipx install jupytext
 RUN pipx install nbstripout
@@ -91,28 +90,20 @@ COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 # RStudio
-RUN apt-get install -y gdebi-core
 RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05.1-513-amd64.deb
 RUN gdebi -n rstudio-server-2025.05.1-513-amd64.deb
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
-RUN sudo apt install -y pandoc
 RUN sudo apt install -y texlive
 
 RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
 RUN gdebi -n quarto-1.6.39-linux-amd64.deb
 
-RUN apt-get install -y texlive-xetex
+#RUN apt-get install -y texlive-xetex
 
 WORKDIR ${FILE_ROOT}
+#RUN Rscript install2.r --error -l ${R_LIB} rmarkdown
 
-RUN Rscript install2.r --error -l ${R_LIB} rmarkdown
-
-COPY --chown=root:root ./files ./analysis
-
-#RUN mv install2.r .startup_files/install2.r
 RUN mv requirements.txt .startup_files/requirements.txt
 RUN echo export 'PATH="$PATH:/root/.local/bin"' >> ~/.bashrc
-
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
-
 ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]
