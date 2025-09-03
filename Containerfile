@@ -18,12 +18,20 @@ ENV TZ=US/Eastern
 RUN apt-get update
 RUN apt-get -y upgrade
 
+# basic utils
+RUN apt-get install tree -y
+RUN apt-get install emacs -y
+RUN apt-get install curl -y
+RUN apt-get install less -y
 RUN apt-get install wget -y
 
+# for novnc
 RUN apt-get install -y dbus-x11
 RUN apt-get install -y xfce4 xfce4-goodies
 RUN apt-get install -y x11vnc
 RUN apt-get install xvfb -y
+
+RUN apt-get update
 
 # novnc
 WORKDIR ${FILE_ROOT}/.startup_files
@@ -31,6 +39,16 @@ RUN apt-get install -y git
 RUN git clone https://github.com/novnc/noVNC.git
 WORKDIR ${FILE_ROOT}
 
+# for building R from source
+RUN apt-get install -y build-essential gfortran \
+    libreadline-dev libncurses-dev \
+    libxt-dev libxmu-dev libxpm-dev \
+    zlib1g-dev libbz2-dev liblzma-dev \
+    libcurl4-openssl-dev libssl-dev libcurl4-openssl-dev \
+    libpcre2-dev
+
+# for building python from source
+RUN apt-get install -y libsqlite3-dev libffi-dev
 
 # install firefox
 RUN install -d -m 0755 /etc/apt/keyrings
@@ -42,7 +60,6 @@ RUN apt-get update && apt-get install -y firefox
 
 # more system libraries
 RUN apt-get install nginx -y
-RUN apt-get install wget -y
 RUN apt-get install python3-venv -y
 RUN apt-get install pipx -y
 RUN apt-get install cmake -y
@@ -96,12 +113,12 @@ RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05
 RUN gdebi -n rstudio-server-2025.05.1-513-amd64.deb
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
 RUN sudo apt install -y pandoc
-RUN sudo apt install -y texlive
+####RUN sudo apt install -y texlive
 
 RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
 RUN gdebi -n quarto-1.6.39-linux-amd64.deb
 
-RUN apt-get install -y texlive-xetex
+####RUN apt-get install -y texlive-xetex
 
 WORKDIR ${FILE_ROOT}
 
