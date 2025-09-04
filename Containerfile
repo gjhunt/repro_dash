@@ -1,6 +1,9 @@
 # Base Image
 FROM ubuntu:24.04
 
+ARG R_VER=4.5.1
+ARG PY_VER=3.13.7
+
 ARG FILE_ROOT=/root
 ARG R_LIB=/usr/local/lib/R/site-library
 
@@ -56,7 +59,9 @@ RUN apt-get update \
     libjpeg-dev \
     libtiff-dev \
     libgtk2.0-dev \
-    libxt-dev
+    libxt-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 
 # for building python from source
 RUN apt-get update \
@@ -79,8 +84,6 @@ RUN echo "[env]\nR_EXTRA_CONFIGURE_OPTIONS = \"--enable-R-shlib\"" > /root/.conf
 ENV PATH="/root/.local/bin:$PATH"
 
 # install r and python with mise
-ARG R_VER=4.5.1
-ARG PY_VER=3.13.7
 RUN mise install python ${PY_VER}
 RUN mise use -g python@${PY_VER}
 RUN mise plugin add r
@@ -123,7 +126,6 @@ RUN apt-get update \
 
 RUN Rscript -e "pak::pkg_install('rmarkdown')"
 
-
 RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
 RUN gdebi -n quarto-1.6.39-linux-amd64.deb
 RUN rm quarto-1.6.39-linux-amd64.deb
@@ -134,6 +136,12 @@ WORKDIR ${FILE_ROOT}/.startup_files
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
 RUN echo "\nrsession-which-r=$(mise where r)" >> /etc/rstudio/rserver.conf
 
+# web server
+RUN apt-get update \
+    && apt-get install -y \
+    nginx \
+    apache2-utils
+
 # other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
@@ -142,9 +150,14 @@ COPY --chown=root:root system_files/rstudio_startup.sh rstudio_startup.sh
 COPY ./system_files/xstartup.sh xstartup.sh
 COPY --chown=root:root system_files/welcome_message.sh welcome_message.sh
 
-COPY --chown=root:root system_files/index.html /var/www/html/index.nginx-debian.html
+COPY --chown=root:root system_files/index.html /var/www/html/index.html
 COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
+
+RUN echo "This file is a placeholder." > /root/analysis/README.txt
+RUN chmod 755 /root 
+RUN chmod 755 /root/analysis # allow listing and reading
+RUN chmod 644 /root/analysis/*
 
 WORKDIR /root
 

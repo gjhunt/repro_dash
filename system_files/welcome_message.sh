@@ -8,7 +8,7 @@ You are logged in as the 'root' super user.
 
 You can access the containerized dashboard via:
 
-http://localhost:8886
+http://localhost:8080
 
 ==========================================
 "

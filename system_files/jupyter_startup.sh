@@ -9,4 +9,6 @@ jupyter lab \
     --NotebookApp.password='' \
     --NotebookApp.token='' \
     --notebook-dir=/root \
-    > /root/.logs/jupyter_error.log 2>&1 &
+    --NotebookApp.base_url=/jupyter/ \
+    --NotebookApp.allow_origin='*' \
+    > /root/.logs/jupyter_error.log 2>&1 &    
