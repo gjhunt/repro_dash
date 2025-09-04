@@ -1,4 +1,4 @@
-nohup Xvfb :1 -screen 0 1024x768x24 > /root/.logs/xvfb_error.log 2>&1 & 
+nohup Xvfb :1 -screen 0 1920x1080x24 > /root/.logs/xvfb_error.log 2>&1 & 
 export DISPLAY=:1
 nohup startxfce4 > /root/.logs/xfce4_error.log 2>&1 & 
 nohup x11vnc -display :1 -rfbport 5901 -forever > /root/.logs/x11vnc_error.log 2>&1 & 
