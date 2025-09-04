@@ -1,2 +1,12 @@
 export PATH="$PATH:/root/.local/bin"
-nohup jupyter lab --ip="0.0.0.0" --port=8888 --allow-root --no-browser --NotebookApp.password='' --NotebookApp.token='' > /root/.logs/jupyter_error.log 2>&1 &
+cd /root/.venvs/jupyter_dir
+. jupyter_venv/bin/activate
+jupyter lab \
+    --ip="0.0.0.0" \
+    --port=8888 \
+    --allow-root \
+    --no-browser \
+    --NotebookApp.password='' \
+    --NotebookApp.token='' \
+    --notebook-dir=/root \
+    > /root/.logs/jupyter_error.log 2>&1 &

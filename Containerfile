@@ -19,36 +19,48 @@ RUN apt-get update
 RUN apt-get -y upgrade
 
 # basic utils
-RUN apt-get install tree -y
-RUN apt-get install emacs -y
-RUN apt-get install curl -y
-RUN apt-get install less -y
-RUN apt-get install wget -y
+RUN apt-get update \
+    && apt-get install -y \
+    tree \
+    emacs \
+    curl \
+    less \ 
+    wget \
+    git \
+    cmake \
+    gdebi-core
 
 # for novnc
-RUN apt-get install -y dbus-x11
-RUN apt-get install -y xfce4 xfce4-goodies
-RUN apt-get install -y x11vnc
-RUN apt-get install xvfb -y
-
-RUN apt-get update
+RUN apt-get update \
+    && apt-get install -y \
+    dbus-x11 \
+    xfce4 xfce4-goodies \
+    x11vnc \
+    xvfb
 
 # novnc
 WORKDIR ${FILE_ROOT}/.startup_files
-RUN apt-get install -y git
 RUN git clone https://github.com/novnc/noVNC.git
 WORKDIR ${FILE_ROOT}
 
 # for building R from source
-RUN apt-get install -y build-essential gfortran \
+RUN apt-get update \
+    && apt-get install -y build-essential gfortran \
     libreadline-dev libncurses-dev \
     libxt-dev libxmu-dev libxpm-dev \
     zlib1g-dev libbz2-dev liblzma-dev \
     libcurl4-openssl-dev libssl-dev libcurl4-openssl-dev \
-    libpcre2-dev
+    libpcre2-dev \
+    libpng-dev \
+    libcairo2-dev \
+    libjpeg-dev \
+    libtiff-dev \
+    libgtk2.0-dev \
+    libxt-dev
 
 # for building python from source
-RUN apt-get install -y libsqlite3-dev libffi-dev
+RUN apt-get update \
+    && apt-get install -y libsqlite3-dev libffi-dev
 
 # install firefox
 RUN install -d -m 0755 /etc/apt/keyrings
@@ -58,44 +70,71 @@ RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://pac
 RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
 RUN apt-get update && apt-get install -y firefox 
 
-# more system libraries
-RUN apt-get install nginx -y
-RUN apt-get install python3-venv -y
-RUN apt-get install pipx -y
-RUN apt-get install cmake -y
+# install mise
+RUN curl https://mise.run | sh
+RUN echo 'eval "$(/root/.local/bin/mise activate bash --shims)"' >> /root/.bashrc
+RUN eval "$(/root/.local/bin/mise activate bash --shims)"
+RUN mkdir -p /root/.config/mise
+RUN echo "[env]\nR_EXTRA_CONFIGURE_OPTIONS = \"--enable-R-shlib\"" > /root/.config/mise/config.toml
+ENV PATH="/root/.local/bin:$PATH"
 
-# install R 4.4
-# install two helper packages we need
-RUN apt-get install --no-install-recommends software-properties-common dirmngr -y
-# add the signing key (by Michael Rutter) for these repos
-# To verify key, run gpg --show-keys /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc 
-# Fingerprint: E298A3A825C0D65DFD57CBB651716619E084DAB9
-RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
-# add the repo from CRAN -- lsb_release adjusts to 'noble' or 'jammy' or ... as needed
-RUN add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
-# install R itself
-RUN apt-get install --no-install-recommends r-base -y
+# install r and python with mise
+ARG R_VER=4.5.1
+ARG PY_VER=3.13.7
+RUN mise install python ${PY_VER}
+RUN mise use -g python@${PY_VER}
+RUN mise plugin add r
+RUN mise install r ${R_VER}
+RUN mise use -g r@${R_VER}
 
-# install pip and jupyterlab and R globally as root
-RUN apt install python3-pip -y
-RUN echo "jupyter\n jupytext" > requirements.txt
-RUN pip install --break-system-packages -r requirements.txt
-RUN R -e "install.packages('IRkernel');IRkernel::installspec(user=FALSE)"
+ENV PATH="/root/.local/share/mise/shims:$PATH"
 
-# get install2.r script working so docker build fails if package fails to install
-COPY --chown=root:root system_files/install2.r .
-
-# install specific packages
-RUN mkdir -p ${R_LIB}
-RUN R -e "install.packages('docopt', dependencies=TRUE, lib = '${R_LIB}')"
-
-RUN pipx install jupytext
-RUN pipx install nbstripout
-
+# copy over important system files
 RUN mkdir -p ${FILE_ROOT}/.logs
 RUN mkdir -p ${FILE_ROOT}/analysis
 
+# set up venv to run exported jupyter from
+WORKDIR /root/.venvs/jupyter_dir
+RUN mise use python@3.13.7
+RUN python -m venv jupyter_venv
+RUN . jupyter_venv/bin/activate \
+    && pip install --upgrade pip \
+    && pip install jupyter ipykernel
+
+# r studio
+RUN mkdir -p /etc/rstudio
+RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05.1-513-amd64.deb
+RUN gdebi -n rstudio-server-2025.05.1-513-amd64.deb
+RUN rm rstudio-server-2025.05.1-513-amd64.deb
+
+#install whole-system r kernel into jupyter
+RUN Rscript -e "install.packages('pak', repos='https://cloud.r-project.org')"
+RUN Rscript -e "pak::pkg_install('IRkernel/IRkernel')"
+RUN cd /root/.venvs/jupyter_dir && \
+    . jupyter_venv/bin/activate && \
+    Rscript -e "IRkernel::installspec(name='R_4_5_1', displayname='R (4.5.1)', user=FALSE)"
+
+# quarto and rmarkdown
+RUN apt-get update \
+    && apt-get install -y \
+    pandoc \
+    texlive \
+    texlive-xetex
+
+RUN Rscript -e "pak::pkg_install('rmarkdown')"
+
+
+RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
+RUN gdebi -n quarto-1.6.39-linux-amd64.deb
+RUN rm quarto-1.6.39-linux-amd64.deb
+
 WORKDIR ${FILE_ROOT}/.startup_files
+
+# for rstudio specifically
+COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
+RUN echo "\nrsession-which-r=$(mise where r)" >> /etc/rstudio/rserver.conf
+
+# other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
 COPY --chown=root:root system_files/jupyter_startup.sh jupyter_startup.sh
@@ -107,29 +146,8 @@ COPY --chown=root:root system_files/index.html /var/www/html/index.nginx-debian.
 COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
-# RStudio
-RUN apt-get install -y gdebi-core
-RUN wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05.1-513-amd64.deb
-RUN gdebi -n rstudio-server-2025.05.1-513-amd64.deb
-COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
-RUN sudo apt install -y pandoc
-####RUN sudo apt install -y texlive
+WORKDIR /root
 
-RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb
-RUN gdebi -n quarto-1.6.39-linux-amd64.deb
-
-####RUN apt-get install -y texlive-xetex
-
-WORKDIR ${FILE_ROOT}
-
-RUN Rscript install2.r --error -l ${R_LIB} rmarkdown
-
-COPY --chown=root:root ./files ./analysis
-
-#RUN mv install2.r .startup_files/install2.r
-RUN mv requirements.txt .startup_files/requirements.txt
-RUN echo export 'PATH="$PATH:/root/.local/bin"' >> ~/.bashrc
-
+# startup
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
-
 ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]
