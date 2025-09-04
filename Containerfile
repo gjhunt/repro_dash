@@ -142,6 +142,9 @@ RUN apt-get update \
     nginx \
     apache2-utils
 
+RUN apt-get update && \
+    apt-get install -y nginx-extras
+
 # other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
@@ -164,6 +167,7 @@ WORKDIR /root
 
 COPY system_files/html_message.md /root/html_message.md
 COPY system_files/extra_startup_message.md /root/extra_startup_message.md
+COPY system_files/fancyindex_header.html /root/.nginx_css/fancyindex_header.html
 
 # startup
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
