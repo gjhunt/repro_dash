@@ -1,63 +1,222 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analysis Dashboard</title>
-    <link rel="stylesheet" href="styles.css">
-    <script>
-        function copyText(text) {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            // Change button style on click for visual feedback
-            const button = document.getElementById('copy-button');
-            button.textContent = 'Copied!';
-            setTimeout(() => {
-                button.textContent = 'Copy Command';
-            }, 1500);
-        }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analysis Dashboard</title>
+<style>
+    body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: #f5f6fa;
+        color: #2f3640;
+    }
+
+    header {
+        background: linear-gradient(120deg, #00b4d8, #0077b6);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+        font-size: 2.5rem;
+        font-weight: bold;
+    }
+
+    main {
+        padding: 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .tile {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        transition: transform 0.2s;
+    }
+
+    .tile:hover {
+        transform: translateY(-5px);
+    }
+
+    .tile h2 {
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+        color: #0077b6;
+    }
+
+    .tile p {
+        font-size: 1rem;
+        margin-bottom: 1.5rem;
+        flex-grow: 1;
+    }
+
+    .button-row {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .button {
+        padding: 0.75rem 1.5rem;
+        background: #00b4d8;
+        color: white;
+        border-radius: 0.5rem;
+        text-decoration: none;
+        font-weight: bold;
+        transition: background 0.3s ease;
+        cursor: pointer;
+    }
+
+    .button:hover {
+        background: #023e8a;
+    }
+
+    pre {
+        background: #f1f2f6;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+        width: 100%;
+    }
+
+    /* Collapsible side panel */
+    #message-panel {
+        position: fixed;
+        top: 80px;
+        right: 0;
+        width: 400px;
+        max-width: 90%;
+        height: calc(100% - 100px);
+        background: #ffffff;
+        border-left: 3px solid #00b4d8;
+        box-shadow: -4px 0 15px rgba(0,0,0,0.1);
+        overflow-y: auto;
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+        z-index: 999;
+        padding: 1.5rem;
+    }
+
+    #message-panel.show {
+        transform: translateX(0);
+    }
+
+    #message-toggle-btn {
+        position: fixed;
+        top: 100px;
+        right: 0;
+        background: #00b4d8;
+        color: white;
+        padding: 0.75rem 1rem;
+        border-top-left-radius: 0.5rem;
+        border-bottom-left-radius: 0.5rem;
+        cursor: pointer;
+        font-weight: bold;
+        z-index: 1000;
+        transition: background 0.3s ease;
+    }
+
+    #message-toggle-btn:hover {
+        background: #023e8a;
+    }
+
+</style>
 </head>
 <body>
-    <header>
-        <h1>Analysis Dashboard</h1>
-    </header>
-    <main>
-        <section class="grid">
-            <div class="tile jupyterlab">
-                <h2>Access JupyterLab</h2>
-                <p>To access jupyter lab click below:</p>
-                <a href="http://localhost:8080/jupyter/" target="_blank" class="button inline">Launch JupyterLab</a>
+
+<header>Analysis Dashboard</header>
+
+<main>
+    <section class="grid">
+        <div class="tile jupyterlab">
+            <h2>Access JupyterLab</h2>
+            <p>Click below to launch JupyterLab in a new window:</p>
+            <div class="button-row">
+                <a href="http://localhost:8080/jupyter/" target="_blank" class="button">Launch</a>
+                <button class="button" onclick="copyText('http://localhost:8080/jupyter/')">Copy Link</button>
             </div>
-            <div class="tile rstudio">
-                <h2>Access RStudio</h2>
-                <p>To access rstudio lab click below:</p>
-                <a href="http://localhost:8080/rstudio/" target="_blank" class="button inline">Launch RStudio</a>
+        </div>
+
+        <div class="tile rstudio">
+            <h2>Access RStudio</h2>
+            <p>Click below to launch RStudio in a new window:</p>
+            <div class="button-row">
+                <a href="http://localhost:8080/rstudio/" target="_blank" class="button">Launch</a>
+                <button class="button" onclick="copyText('http://localhost:8080/rstudio/')">Copy Link</button>
             </div>
-            <div class="tile files">
-                <h2>View Files</h2>
-                <p>Click below to view files directly:</p>
-                <a href="http://localhost:8080/files/" target="_blank" class="button inline">View Files</a>
+        </div>
+
+        <div class="tile files">
+            <h2>View Files</h2>
+            <p>Click below to view files directly:</p>
+            <div class="button-row">
+                <a href="http://localhost:8080/files/" target="_blank" class="button">View Files</a>
+                <button class="button" onclick="copyText('http://localhost:8080/files/')">Copy Link</button>
             </div>
-            <div class="tile Desktop">
-                <h2>View Desktop Environment</h2>
-                <p>Click below to open a virtual desktop environment:</p>
-                <a href="http://localhost:8080/novnc/" target="_blank" class="button inline">Open Desktop</a>
+        </div>
+
+        <div class="tile desktop">
+            <h2>Virtual Desktop</h2>
+            <p>Click below to open a virtual desktop environment:</p>
+            <div class="button-row">
+                <a href="http://localhost:8080/novnc/" target="_blank" class="button">Open Desktop</a>
+                <button class="button" onclick="copyText('http://localhost:8080/novnc/')">Copy Link</button>
             </div>
-            <div class="tile export">
-                <h2>Export Files</h2>
-                <p>Copy all files from the container's <code>/root/analysis</code> directory to your local system:</p>
-                <pre><code id="podman-command">podman cp analysis:/root/analysis ./analysis_files</code></pre>
-                <button id="copy-button" class="button inline" onclick="copyText(document.getElementById('podman-command').textContent)">Copy Command</button>
+        </div>
+
+        <div class="tile export">
+            <h2>Export Files</h2>
+            <p>Copy all files from <code>/root/analysis</code> to your local system:</p>
+            <pre><code id="podman-command">podman cp analysis:/root/analysis ./analysis_files</code></pre>
+            <div class="button-row">
+                <button class="button" onclick="copyText(document.getElementById('podman-command').textContent)">Copy Command</button>
             </div>
-        </section>
-    </main>
-    <footer>
-    
-    </footer>
+        </div>
+    </section>
+</main>
+
+<!-- Collapsible Message Panel -->
+<div id="message-panel">
+    <h2>Container Message</h2>
+    <div id="message">Loading...</div>
+</div>
+<button id="message-toggle-btn">Info</button>
+
+<script>
+function copyText(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textArea);
+    alert('Copied to clipboard!');
+}
+
+// Toggle the message panel
+const messageBtn = document.getElementById('message-toggle-btn');
+const messagePanel = document.getElementById('message-panel');
+messageBtn.addEventListener('click', () => {
+    messagePanel.classList.toggle('show');
+});
+
+// Load message.html into the panel
+fetch('/message.html')
+    .then(response => response.text())
+    .then(html => {
+        document.getElementById('message').innerHTML = html;
+    })
+    .catch(err => console.error('Failed to load HTML', err));
+</script>
+
 </body>
 </html>

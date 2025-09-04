@@ -149,6 +149,7 @@ COPY --chown=root:root system_files/jupyter_startup.sh jupyter_startup.sh
 COPY --chown=root:root system_files/rstudio_startup.sh rstudio_startup.sh
 COPY ./system_files/xstartup.sh xstartup.sh
 COPY --chown=root:root system_files/welcome_message.sh welcome_message.sh
+COPY --chown=root:root system_files/make_message.sh make_message.sh
 
 COPY --chown=root:root system_files/index.html /var/www/html/index.html
 COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
@@ -160,6 +161,9 @@ RUN chmod 755 /root/analysis # allow listing and reading
 RUN chmod 644 /root/analysis/*
 
 WORKDIR /root
+
+COPY system_files/html_message.md /root/html_message.md
+COPY system_files/extra_startup_message.md /root/extra_startup_message.md
 
 # startup
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
