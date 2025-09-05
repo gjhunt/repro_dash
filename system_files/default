@@ -9,6 +9,8 @@ server {
 
     server_name _;
 
+    client_max_body_size 50M;
+
     # Root for static files (optional)
     root /var/www/html;
     index index.html index.htm;
@@ -27,7 +29,7 @@ server {
 
         # Serve /files/ from /root/analysis/ with directory listing
     location /files/ {
-        alias /root/analysis/;
+        alias /root/;
         fancyindex on;
         fancyindex_exact_size off;
         fancyindex_localtime on;

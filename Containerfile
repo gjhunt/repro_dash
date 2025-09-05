@@ -102,7 +102,7 @@ RUN mise use python@3.13.7
 RUN python -m venv jupyter_venv
 RUN . jupyter_venv/bin/activate \
     && pip install --upgrade pip \
-    && pip install jupyter ipykernel
+    && pip install jupyter ipykernel jupytext
 
 # r studio
 RUN mkdir -p /etc/rstudio
@@ -137,13 +137,13 @@ COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
 RUN echo "\nrsession-which-r=$(mise where r)" >> /etc/rstudio/rserver.conf
 
 # web server
-RUN apt-get update \
-    && apt-get install -y \
-    nginx \
-    apache2-utils
+RUN apt-get update -o Acquire::ForceIPv4=true && \
+    apt-get install -y --no-install-recommends \
+        nginx \
+        apache2-utils \
+        nginx-extras && \
+    rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && \
-    apt-get install -y nginx-extras
 
 # other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
@@ -159,9 +159,8 @@ COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 RUN echo "This file is a placeholder." > /root/analysis/README.txt
-RUN chmod 755 /root 
-RUN chmod 755 /root/analysis # allow listing and reading
-RUN chmod 644 /root/analysis/*
+RUN chmod 755 /root
+RUN chmod 755 /root/* 
 
 WORKDIR /root
 
