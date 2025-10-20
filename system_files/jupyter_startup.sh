@@ -11,4 +11,5 @@ jupyter lab \
     --notebook-dir=/root \
     --NotebookApp.base_url=/jupyter/ \
     --NotebookApp.allow_origin='*' \
+    --NotebookApp.disable_check_xsrf=True \
     > /root/.logs/jupyter_error.log 2>&1 &    

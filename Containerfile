@@ -168,6 +168,9 @@ COPY system_files/html_message.md /root/html_message.md
 COPY system_files/extra_startup_message.md /root/extra_startup_message.md
 COPY system_files/fancyindex_header.html /root/.nginx_css/fancyindex_header.html
 
+# install jupytext
+RUN pip install jupytext
+
 # startup
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper
 ENTRYPOINT ["bash", "/root/.startup_files/startup.sh"]
