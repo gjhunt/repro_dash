@@ -11,17 +11,25 @@ export DISPLAY=:1
 nohup startxfce4 > /root/.logs/xfce4_error.log 2>&1 &
 
 # 3. Generate persistent random VNC password
-VNC_PASS=$(openssl rand -hex 32)
+if [[ $USE_PASS == true ]]; then
+    VNC_PASS=$(openssl rand -hex 32)
 
-echo "Virtual Desktop password: ${VNC_PASS}"
-echo "---"
+    echo "🔑 Virtual Desktop password: ${VNC_PASS}"
+    echo "---"
 
-# 4. Start x11vnc with password
-nohup x11vnc -display :1 \
-    -rfbport 5901 \
-    -forever \
-    -passwd "$VNC_PASS" \
-    > /root/.logs/x11vnc_error.log 2>&1 &
+    # 4. Start x11vnc with password
+    nohup x11vnc -display :1 \
+        -rfbport 5901 \
+        -forever \
+        -passwd "$VNC_PASS" \
+        > /root/.logs/x11vnc_error.log 2>&1 &
+else
+    # 4. Start x11vnc with password (w/o password)
+    nohup x11vnc -display :1 \
+        -rfbport 5901 \
+        -forever \
+        > /root/.logs/x11vnc_error.log 2>&1 &
+fi
 
 # 5. Start noVNC proxy
 nohup /root/.startup_files/noVNC/utils/novnc_proxy \

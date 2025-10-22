@@ -6,26 +6,26 @@ map $http_upgrade $connection_upgrade {
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
-
     server_name _;
 
     client_max_body_size 50M;
 
-    # Root for static files (optional)
     root /var/www/html;
-    index index.html index.htm;
+    index index.html;
 
-    # Default location (can serve your welcome page)
+    autoindex off;
+
+    # Serve dashboard
     location / {
-        root /var/www/html;
-        index index.html;
+        try_files $uri $uri/ =404;
     }
 
+    # Redirect /jupyter to /jupyter/lab
     location = /jupyter {
-        return 302 $scheme://$host:$server_port/jupyter/lab?;
+        return 302 /jupyter/lab?;
     }
 
-    # Proxy to Jupyter (running on port 8888 inside the container)
+    # Proxy Jupyter
     location /jupyter/ {
         proxy_pass http://127.0.0.1:8888;
         proxy_http_version 1.1;
@@ -34,32 +34,22 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-}
+        proxy_set_header X-Forwarded-Proto http;
+    }
 
-
-    # Proxy to RStudio (running on port 8787 inside the container)
+    # Proxy RStudio
     location /rstudio/ {
         proxy_pass http://127.0.0.1:8787/;
         proxy_http_version 1.1;
-
-        # Pass the external host + port
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
+        proxy_set_header X-Forwarded-Proto http;
         proxy_buffering off;
         proxy_read_timeout 20d;
         proxy_send_timeout 20d;
     }
 
-    # Redirect /novnc/ to vnc.html with correct query
-    location = /novnc/ {
-        return 302 http://127.0.0.1:8080/novnc/vnc.html?host=127.0.0.1&port=8080&path=/novnc/websockify;
-    }
-
-
-    # Proxy all /novnc/ paths (static + WebSocket) to novnc_proxy
+    # Proxy noVNC
     location /novnc/ {
         proxy_pass http://127.0.0.1:8887/;
         proxy_http_version 1.1;
@@ -71,4 +61,7 @@ server {
         proxy_send_timeout 3600s;
     }
 
+    location = /novnc/ {
+        return 302 /novnc/vnc.html;
+    }
 }

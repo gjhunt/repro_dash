@@ -1,16 +1,33 @@
 message_content=$(cat /root/extra_startup_message.md)
 rm /root/extra_startup_message.md
 
+if [[ $USE_HTTPS == true ]]; then
+    https_content=$(cat /root/.startup_files/https_startup_warning.md)
+    PROTOCOL="https"
+else
+    https_content=''
+    PROTOCOL="http"    
+fi
+
+if [[ $USE_PASS == true ]]; then
+    pass_content=$(cat /root/.startup_files/password_startup_warning.md)
+else
+    pass_content=''    
+fi
+
+
 cat <<EOF
 ==========================================
 
-Welcome to our reproducible container.
+# 🖥️  Welcome to Your Reproducible Container!
 
-You are logged in as the 'root' super user.
+👤 You are logged in as the 'root' superuser.  
 
-You can access the containerized dashboard via:
+Access your containerized dashboard here:  
 
-http://localhost:8080
+🌐 ${PROTOCOL}://localhost:8080 ${https_content} ${pass_content}
+
+---
 
 ${message_content}
 ==========================================

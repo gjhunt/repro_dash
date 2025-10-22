@@ -148,17 +148,31 @@ RUN apt-get update -o Acquire::ForceIPv4=true && \
 # install jupytext
 RUN pip install jupytext
 
+# https cert
+RUN apt-get update && apt-get install -y mkcert libnss3-tools
+# remove unnec noVNC files (don't expose them)
+RUN cd /root/.startup_files/noVNC && \
+    rm -rf .git .github docs tests po snap utils/websockify && \
+    rm -f README.md LICENSE.txt AUTHORS .gitmodules eslint.config.mjs karma.conf.js package.json defaults.json mandatory.json .gitignore CHANGES.txt COPYING MANIFEST.in Makefile Windows docker/setup.py tox.ini
+
+
 # other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
 COPY --chown=root:root system_files/jupyter_startup.sh jupyter_startup.sh
 COPY --chown=root:root system_files/rstudio_startup.sh rstudio_startup.sh
+COPY --chown=root:root system_files/make_cert.sh make_cert.sh
 COPY ./system_files/xstartup.sh xstartup.sh
 COPY --chown=root:root system_files/welcome_message.sh welcome_message.sh
 COPY --chown=root:root system_files/make_message.sh make_message.sh
+COPY --chown=root:root system_files/password_startup_warning.md password_startup_warning.md
+COPY --chown=root:root system_files/https_startup_warning.md https_startup_warning.md
 
 COPY --chown=root:root system_files/index.html /var/www/html/index.html
-COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
+# nginx default
+COPY --chown=root:root system_files/default_https default_https
+COPY --chown=root:root system_files/default_http default_http
+
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 RUN echo "This file is a placeholder." > /root/analysis/README.txt
