@@ -1,7 +1,7 @@
 .PHONY: run build all
 
 CONTAINER_NAME := analysis
-BUILD_TAG := 
+BUILD_TAG := -dev
 PORT := 8080
 
 all: 

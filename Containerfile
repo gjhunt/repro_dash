@@ -145,6 +145,9 @@ RUN apt-get update -o Acquire::ForceIPv4=true && \
     rm -rf /var/lib/apt/lists/*
 
 
+# install jupytext
+RUN pip install jupytext
+
 # other setup
 COPY --chown=root:root system_files/startup.sh startup.sh
 COPY --chown=root:root system_files/nginx_startup.sh nginx_startup.sh
@@ -159,17 +162,12 @@ COPY --chown=root:root system_files/default /etc/nginx/sites-available/default
 COPY --chown=root:root system_files/styles.css /var/www/html/styles.css
 
 RUN echo "This file is a placeholder." > /root/analysis/README.txt
-RUN chmod 755 /root
-RUN chmod 755 /root/* 
 
 WORKDIR /root
 
 COPY system_files/html_message.md /root/html_message.md
 COPY system_files/extra_startup_message.md /root/extra_startup_message.md
 COPY system_files/fancyindex_header.html /root/.nginx_css/fancyindex_header.html
-
-# install jupytext
-RUN pip install jupytext
 
 # startup
 RUN update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper

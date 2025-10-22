@@ -21,31 +21,6 @@ server {
         index index.html;
     }
 
-    # --- Files directory ---
-    # Redirect /files → /files/
-        location = /files {
-        return 301 /files/;
-        }
-
-        # Serve /files/ from /root/analysis/ with directory listing
-    location /files/ {
-        alias /root/;
-        fancyindex on;
-        fancyindex_exact_size off;
-        fancyindex_localtime on;
-
-        # Use our custom HTML header
-        fancyindex_header "/_fancyindex_header.html";
-    }
-
-    location = /_fancyindex_header.html {
-                alias /root/.nginx_css/fancyindex_header.html;
-                add_header Content-Type text/html;
-    }
-
-
-
-
     location = /jupyter {
         return 302 $scheme://$host:$server_port/jupyter/lab?;
     }
