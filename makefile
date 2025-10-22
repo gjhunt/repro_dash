@@ -17,3 +17,7 @@ build:
 
 build-nc:
 	podman build --no-cache -t gjhunt/repro_dash:24.04$(BUILD_TAG) .	
+
+push:
+	podman tag gjhunt/repro_dash:24.04$(BUILD_TAG) docker.io/gjhunt/repro_dash:24.04$(BUILD_TAG)
+	podman push docker.io/gjhunt/repro_dash:24.04$(BUILD_TAG)
