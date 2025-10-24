@@ -1,28 +1,24 @@
 #!/bin/bash
 set -e
 
-mkdir -p /root/.logs /root/.startup_files
-
-# 1. root password
+# 1. Handle password setup for RStudio
 if [[ $USE_PASS == true ]]; then
-    export ROOT_PASS=$(openssl rand -hex 32)
+    export REP_PASS=$(openssl rand -hex 32)
 
-    # 2. Apply password inside container
-    echo "root:${ROOT_PASS}" | chpasswd
+    # 2. Apply password for rep
+    echo "rep:${REP_PASS}" | sudo chpasswd
 
-    # 3. Print password
-    echo "🔒 Passwords: "
+    # 3. Print password to logs/stdout
+    echo "🔒 Passwords:"
     echo "---"
-    echo "🔑 root password: ${ROOT_PASS}"
+    echo "👤 RStudio user: rep"
+    echo "🔑 RStudio password: ${REP_PASS}"
     echo "---"
-
-    echo "👤 RStudio user: root"
-    echo "🔑 RStudio password: ${ROOT_PASS}"
-    echo "--"
 else
-    # fix rserver.conf
-    sed -i 's/auth-none=0/auth-none=1/g' /etc/rstudio/rserver.conf
+    # Disable authentication in rserver.conf (for dev use only)
+    sudo sed -i 's/auth-none=0/auth-none=1/g' /etc/rstudio/rserver.conf
 fi
 
 # 4. Start RStudio Server
-nohup rstudio-server start > /root/.logs/rstudio_error.log 2>&1 &
+#    Even though it's installed as root, rep can start it
+nohup sudo rstudio-server start > "/home/rep/rstudio_error.log" 2>&1 &

@@ -1,8 +1,8 @@
-message_content=$(cat /root/extra_startup_message.md)
-rm /root/extra_startup_message.md
+message_content=$(cat /home/rep/extra_startup_message.md)
+rm /home/rep/extra_startup_message.md
 
 if [[ $USE_HTTPS == true ]]; then
-    https_content=$(cat /root/.startup_files/https_startup_warning.md)
+    https_content=$(cat /home/rep/.startup_files/https_startup_warning.md)
     PROTOCOL="https"
 else
     https_content=''
@@ -10,7 +10,7 @@ else
 fi
 
 if [[ $USE_PASS == true ]]; then
-    pass_content=$(cat /root/.startup_files/password_startup_warning.md)
+    pass_content=$(cat /home/rep/.startup_files/password_startup_warning.md)
 else
     pass_content=''    
 fi
@@ -21,7 +21,7 @@ cat <<EOF
 
 # 🖥️  Welcome to Your Reproducible Container!
 
-👤 You are logged in as the 'root' superuser.  
+👤 You are logged in as '${USER}'.  
 
 Access your containerized dashboard here:  
 

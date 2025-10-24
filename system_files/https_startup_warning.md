@@ -1,6 +1,6 @@
 
 
-## ⚠️ HTTPS in Use 
+## ⚠️  HTTPS in Use 
 The dashboard uses HTTPS for added security.  
 Because the certificate is self-signed, your browser 
 may show a "site untrusted" warning".  
