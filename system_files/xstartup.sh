@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-LOG_DIR="/home/rep/.logs"
-STARTUP_DIR="/home/rep/.startup_files"
+LOG_DIR="${CONTAINER_HOME}/.logs"
+STARTUP_DIR="${CONTAINER_HOME}/.startup_files"
 NOVNC_DIR="${STARTUP_DIR}/noVNC"
 
 mkdir -p "$LOG_DIR" "$STARTUP_DIR"

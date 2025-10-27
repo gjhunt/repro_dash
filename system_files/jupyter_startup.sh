@@ -1,11 +1,16 @@
 #!/bin/bash
 set -e
 
-export PATH="$PATH:/home/rep/.local/bin"
-cd /home/rep/.venvs/jupyter_dir
+export PATH="$PATH:${CONTAINER_HOME}/.local/bin"
+cd ${CONTAINER_HOME}/.venvs/jupyter_dir
 . jupyter_venv/bin/activate
 
-mkdir -p /home/rep/.logs /home/rep/.startup_files
+mkdir -p ${CONTAINER_HOME}/.logs ${CONTAINER_HOME}/.startup_files
+
+
+if [[ $CONTAINER_USER == 'root' ]]; then
+        root_opt='--allow-root'
+fi
 
 if [[ $USE_PASS == true ]]; then
     # Jupyter token
@@ -23,10 +28,11 @@ if [[ $USE_PASS == true ]]; then
         --NotebookApp.password='' \
         --NotebookApp.token="${JUPYTER_TOKEN}" \
         --NotebookApp.disable_check_xsrf=False \
-        --notebook-dir=/home/rep \
+        --notebook-dir=${CONTAINER_HOME} \
         --NotebookApp.base_url=/jupyter/ \
         --NotebookApp.allow_origin='*' \
-        > /home/rep/.logs/jupyter_error.log 2>&1 &
+        $root_opt \
+        > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
 else
     # 2. Start Jupyter Lab (w/o password)
     nohup jupyter lab \
@@ -36,8 +42,9 @@ else
         --NotebookApp.password='' \
         --NotebookApp.token='' \
         --NotebookApp.disable_check_xsrf=True \
-        --notebook-dir=/home/rep \
+        --notebook-dir=${CONTAINER_HOME} \
         --NotebookApp.base_url=/jupyter/ \
         --NotebookApp.allow_origin='*' \
-        > /home/rep/.logs/jupyter_error.log 2>&1 &
+        $root_opt \
+        > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
 fi

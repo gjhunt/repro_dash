@@ -1,16 +1,17 @@
-# /home/rep/.startup_files/nginx.conf
-pid /home/rep/.nginx_tmp/nginx.pid;
+# ${CONTAINER_HOME}/.startup_files/nginx.conf
+user ${CONTAINER_USER}; 
+pid ${CONTAINER_HOME}/.nginx_tmp/nginx.pid;
 
 # Required top-level block
 events {}
 
 http {
 
-    client_body_temp_path /home/rep/.nginx_tmp/body;
-    proxy_temp_path       /home/rep/.nginx_tmp/proxy;
-    fastcgi_temp_path     /home/rep/.nginx_tmp/fastcgi;
-    uwsgi_temp_path       /home/rep/.nginx_tmp/uwsgi;
-    scgi_temp_path        /home/rep/.nginx_tmp/scgi;
+    client_body_temp_path ${CONTAINER_HOME}/.nginx_tmp/body;
+    proxy_temp_path       ${CONTAINER_HOME}/.nginx_tmp/proxy;
+    fastcgi_temp_path     ${CONTAINER_HOME}/.nginx_tmp/fastcgi;
+    uwsgi_temp_path       ${CONTAINER_HOME}/.nginx_tmp/uwsgi;
+    scgi_temp_path        ${CONTAINER_HOME}/.nginx_tmp/scgi;
 
     # Handle websocket upgrade
     map $http_upgrade $connection_upgrade {
@@ -25,14 +26,14 @@ http {
 
         client_max_body_size 50M;
 
-        # Use a directory owned by 'rep'
-        root /home/rep/www/html;
+        # Use a directory owned by user
+        root ${CONTAINER_HOME}/www/html;
         index index.html;
         autoindex off;
 
         # Logs
-        access_log /home/rep/.logs/nginx/access.log;
-        error_log /home/rep/.logs/nginx/error.log;
+        access_log ${CONTAINER_HOME}/.logs/nginx/access.log;
+        error_log ${CONTAINER_HOME}/.logs/nginx/error.log;
 
         # ------------------------
         # Dashboard

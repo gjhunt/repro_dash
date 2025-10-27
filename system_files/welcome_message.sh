@@ -1,8 +1,8 @@
-message_content=$(cat /home/rep/extra_startup_message.md)
-rm /home/rep/extra_startup_message.md
+message_content=$(cat ${CONTAINER_HOME}/extra_startup_message.md)
+rm ${CONTAINER_HOME}/extra_startup_message.md
 
 if [[ $USE_HTTPS == true ]]; then
-    https_content=$(cat /home/rep/.startup_files/https_startup_warning.md)
+    https_content=$(cat ${CONTAINER_HOME}/.startup_files/https_startup_warning.md)
     PROTOCOL="https"
 else
     https_content=''
@@ -10,7 +10,7 @@ else
 fi
 
 if [[ $USE_PASS == true ]]; then
-    pass_content=$(cat /home/rep/.startup_files/password_startup_warning.md)
+    pass_content=$(cat ${CONTAINER_HOME}/.startup_files/password_startup_warning.md)
 else
     pass_content=''    
 fi

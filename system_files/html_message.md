@@ -2,4 +2,4 @@
 
 You can add a custom message here 
 by copying a markdown file into 
-/home/rep/html_message.md
+${CONTAINER_HOME}/html_message.md

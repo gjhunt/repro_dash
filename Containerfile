@@ -7,12 +7,56 @@ ARG R_VER=4.5.1
 ARG PY_VER=3.13.7
 ARG TZ=US/Eastern
 
+# build args and env vars
+#ARG CONTAINER_USER=root
+#ARG CONTAINER_HOME=/root
+#ARG CONTAINER_UID=0
+#ARG CONTAINER_GID=0
+
+ARG CONTAINER_USER=repro
+ARG CONTAINER_HOME=/home/repro
+ARG CONTAINER_UID=1000
+ARG CONTAINER_GID=1000
+
+ENV CONTAINER_USER=${CONTAINER_USER}
+ENV CONTAINER_UID=${CONTAINER_UID}
+ENV CONTAINER_GID=${CONTAINER_GID}
+ENV CONTAINER_HOME=${CONTAINER_HOME}
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=${TZ}
 
 # ------------------------------
+# Create non-root user 
+# ------------------------------
+RUN userdel ubuntu
+RUN groupdel ubuntu || true
+RUN rm -rf /home/ubuntu
+RUN id -u ${CONTAINER_USER} || useradd -m -s /bin/bash -k /etc/skel ${CONTAINER_USER}
+
+# ------------------------------
+# Adjust UIDs/GIDs early so all later file ops match host
+# ------------------------------
+RUN usermod -u ${CONTAINER_UID} ${CONTAINER_USER} && groupmod -g ${CONTAINER_GID} ${CONTAINER_USER}
+
+# ------------------------------
+# Create directories as root and chown to 
+# ------------------------------
+RUN mkdir -p ${CONTAINER_HOME}/.startup_files \
+    ${CONTAINER_HOME}/.logs \
+    ${CONTAINER_HOME}/analysis \
+    ${CONTAINER_HOME}/www/html \
+    ${CONTAINER_HOME}/.venvs/jupyter_dir \
+    && chown -R ${CONTAINER_USER}:${CONTAINER_USER} ${CONTAINER_HOME}
+
+USER ${CONTAINER_USER}
+WORKDIR ${CONTAINER_HOME}
+
+
+# ------------------------------
 # Root: install system packages
 # ------------------------------
+USER root
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y \
         tree emacs curl less wget git cmake gdebi-core \
@@ -28,40 +72,21 @@ RUN apt-get update && apt-get -y upgrade \
     && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------
-# Create non-root user 'rep'
-# ------------------------------
-RUN useradd -m -s /bin/bash -k /etc/skel rep
-
-# ------------------------------
-# Adjust UIDs/GIDs early so all later file ops match host
-# ------------------------------
-RUN usermod -u 2000 ubuntu && groupmod -g 2000 ubuntu
-RUN usermod -u 1000 rep && groupmod -g 1000 rep
-# (or userdel -r ubuntu if you don't need it)
-
-# ------------------------------
-# Create directories as root and chown to rep
-# ------------------------------
-RUN mkdir -p /home/rep/.startup_files \
-    /home/rep/.logs \
-    /home/rep/analysis \
-    /home/rep/www/html \
-    /home/rep/.venvs/jupyter_dir \
-    && chown -R rep:rep /home/rep
-
-ENV HOME=/home/rep
-USER rep
-WORKDIR /home/rep
-
-# ------------------------------
 # Install mise (user-local)
 # ------------------------------
+USER ${CONTAINER_USER}
 RUN curl https://mise.run | sh
-ENV PATH="${HOME}/.local/bin:$PATH"
-RUN echo 'eval "$(/home/rep/.local/bin/mise activate bash --shims)"' >> ${HOME}/.bashrc
-RUN mkdir -p ${HOME}/.config/mise && \
-    echo "[env]\nR_EXTRA_CONFIGURE_OPTIONS = \"--enable-R-shlib\"" > ${HOME}/.config/mise/config.toml
-ENV PATH="${HOME}/.local/share/mise/shims:$PATH"
+
+ENV PATH="${CONTAINER_HOME}/.local/bin:$PATH"
+RUN echo 'export PATH=${CONTAINER_HOME}/.local/bin:$PATH' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
+
+RUN echo 'eval "$(${CONTAINER_HOME}/.local/bin/mise activate bash --shims)"' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
+
+RUN mkdir -p ${CONTAINER_HOME}/.config/mise && \
+    echo "[env]\nR_EXTRA_CONFIGURE_OPTIONS = \"--enable-R-shlib\"" > ${CONTAINER_HOME}/.config/mise/config.toml
+
+ENV PATH="${CONTAINER_HOME}/.local/share/mise/shims:$PATH"
+RUN echo 'export PATH=${CONTAINER_HOME}/.local/share/mise/shims:$PATH' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
 
 # ------------------------------
 # Install Python and R via mise
@@ -82,15 +107,15 @@ RUN Rscript -e "install.packages('pak', repos='https://cloud.r-project.org')" &&
 # ------------------------------
 # Setup Python venv for Jupyter
 # ------------------------------
-WORKDIR ${HOME}/.venvs/jupyter_dir
+WORKDIR ${CONTAINER_HOME}/.venvs/jupyter_dir
 RUN mise use python@${PY_VER} && \
     python -m venv jupyter_venv && \
     . jupyter_venv/bin/activate && \
     pip install --upgrade pip jupyter ipykernel jupytext
-WORKDIR ${HOME}
+WORKDIR ${CONTAINER_HOME}
 
 # Install R kernel for jupyter
-RUN cd /home/rep/.venvs/jupyter_dir && \
+RUN cd ${CONTAINER_HOME}/.venvs/jupyter_dir && \
     . jupyter_venv/bin/activate && \
     Rscript -e "IRkernel::installspec(name='R_4_5_1', displayname='R (4.5.1)', user=TRUE)"
 
@@ -102,23 +127,6 @@ EXPOSE 8080
 # Remove default nginx configs as root
 USER root
 RUN rm -f /etc/nginx/sites-enabled/default /etc/nginx/conf.d/*
-
-# Switch back to rep and set up nginx files
-USER rep
-RUN mkdir -p /home/rep/.nginx_tmp/{body,proxy,fastcgi,uwsgi,scgi} \
-    && chown -R rep:rep /home/rep/.nginx_tmp
-
-COPY --chown=rep:rep system_files/nginx.conf \
-     system_files/nginx_startup.sh \
-     /home/rep/.startup_files/
-RUN chmod +x /home/rep/.startup_files/nginx_startup.sh
-
-COPY --chown=rep:rep system_files/index.html /home/rep/www/html/
-
-# ------------------------------
-# Setup jupyter lab
-# ------------------------------
-COPY --chown=rep:rep system_files/jupyter_startup.sh /home/rep/.startup_files/jupyter_startup.sh
 
 # --------------------------------------
 # Install RStudio Server (root)
@@ -136,29 +144,20 @@ RUN mkdir -p /etc/rstudio \
     && gdebi -n rstudio-server-2025.05.1-513-amd64.deb \
     && rm rstudio-server-2025.05.1-513-amd64.deb
 
-# Copy configuration and point RStudio to rep's R installation
-COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
-RUN echo "\nrsession-which-r=$(su - rep -c 'mise where r')" >> /etc/rstudio/rserver.conf
-
-# Startup script (executed as rep)
-USER rep
-COPY --chown=rep:rep system_files/rstudio_startup.sh /home/rep/.startup_files/rstudio_startup.sh
-RUN chmod +x /home/rep/.startup_files/rstudio_startup.sh
-
 # --------------------------------------
-# novnc startup (rep)
+# novnc startup (${CONTAINER_USER})
 # --------------------------------------
-USER rep
-WORKDIR /home/rep/.startup_files
+USER ${CONTAINER_USER}
+WORKDIR ${CONTAINER_HOME}/.startup_files
 RUN git clone https://github.com/novnc/noVNC.git
 RUN rm -rf noVNC/.git noVNC/.github noVNC/docs noVNC/tests noVNC/po noVNC/snap noVNC/utils/websockify \
     && rm -f noVNC/README.md noVNC/LICENSE.txt noVNC/AUTHORS noVNC/.gitmodules \
     noVNC/eslint.config.mjs noVNC/karma.conf.js noVNC/package.json noVNC/defaults.json \
     noVNC/mandatory.json noVNC/.gitignore noVNC/CHANGES.txt noVNC/COPYING noVNC/Makefile \
     noVNC/Windows noVNC/docker/setup.py noVNC/tox.ini
-COPY --chown=rep:rep system_files/xstartup.sh /home/rep/.startup_files/xstartup.sh
-RUN chmod +x /home/rep/.startup_files/xstartup.sh
-WORKDIR /home/rep
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/xstartup.sh ${CONTAINER_HOME}/.startup_files/xstartup.sh
+RUN chmod +x ${CONTAINER_HOME}/.startup_files/xstartup.sh
+WORKDIR ${CONTAINER_HOME}
 
 # ------------------------------
 # Install Firefox (user can run without root)
@@ -170,7 +169,7 @@ RUN gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.m
 RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
 RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
 RUN apt-get update && apt-get install -y firefox 
-USER rep
+USER ${CONTAINER_USER}
 
 # ------------------------------
 # Install quarto
@@ -179,7 +178,7 @@ USER root
 RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb && \
     gdebi -n quarto-1.6.39-linux-amd64.deb && \
     rm quarto-1.6.39-linux-amd64.deb
-USER rep
+USER ${CONTAINER_USER}
 
 
 # ------------------------------
@@ -187,25 +186,63 @@ USER rep
 # ------------------------------
 USER root
 RUN apt-get update && apt-get install -y mkcert libnss3-tools
-RUN mkdir -p /root/.startup_files
+RUN mkdir -p /root/.startup_files 
 COPY --chown=root:root system_files/make_cert.sh /root/.startup_files/make_cert.sh
-USER rep
-COPY --chown=rep:rep system_files/nginx_https.conf /home/rep/.startup_files/nginx_https.conf
+USER ${CONTAINER_USER}
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/nginx_https.conf.template ${CONTAINER_HOME}/.startup_files/nginx_https.conf.template
+
+# ------------------------------
+# copy rstudio config
+# ------------------------------
+# Copy configuration and point RStudio to ${CONTAINER_USER}'s R installation
+COPY --chown=root:root system_files/.bash_profile /root/.bash_profile
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/.bash_profile ${CONTAINER_HOME}/.bash_profile
+USER root
+COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
+RUN echo "\nrsession-which-r=$(su - ${CONTAINER_USER} -c "${CONTAINER_HOME}/.local/bin/mise where r")" >> /etc/rstudio/rserver.conf
+
+# ------------------------------
+# copy nginx config
+# ------------------------------
+USER ${CONTAINER_USER}
+RUN mkdir -p \
+    "${CONTAINER_HOME}/.nginx_tmp/body" \
+    "${CONTAINER_HOME}/.nginx_tmp/proxy" \
+    "${CONTAINER_HOME}/.nginx_tmp/fastcgi" \
+    "${CONTAINER_HOME}/.nginx_tmp/uwsgi" \
+    "${CONTAINER_HOME}/.nginx_tmp/scgi" \
+ && chown -R "${CONTAINER_USER}:${CONTAINER_USER}" "${CONTAINER_HOME}/.nginx_tmp"
+
+
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/nginx.conf.template \
+     system_files/nginx_startup.sh \
+     ${CONTAINER_HOME}/.startup_files/
+
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/index.html ${CONTAINER_HOME}/www/html/
+
+# ------------------------------
+# Setup jupyter lab
+# ------------------------------
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/jupyter_startup.sh ${CONTAINER_HOME}/.startup_files/jupyter_startup.sh
 
 # ------------------------------
 # Other misc startup files
 # ------------------------------
-COPY --chown=rep:rep system_files/startup.sh /home/rep/.startup_files/startup.sh
-COPY --chown=rep:rep system_files/welcome_message.sh /home/rep/.startup_files/welcome_message.sh
-COPY --chown=rep:rep system_files/make_message.sh /home/rep/.startup_files/make_message.sh
-COPY --chown=rep:rep system_files/extra_startup_message.md /home/rep/extra_startup_message.md
-COPY --chown=rep:rep system_files/password_startup_warning.md /home/rep/.startup_files/password_startup_warning.md
-COPY --chown=rep:rep system_files/https_startup_warning.md /home/rep/.startup_files/https_startup_warning.md
-COPY --chown=rep:rep system_files/html_message.md /home/rep/html_message.md
-COPY --chown=rep:rep system_files/entrypoint.sh /home/rep/.startup_files/entrypoint.sh
-
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/startup.sh ${CONTAINER_HOME}/.startup_files/startup.sh
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/welcome_message.sh ${CONTAINER_HOME}/.startup_files/welcome_message.sh
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/make_message.sh ${CONTAINER_HOME}/.startup_files/make_message.sh
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/extra_startup_message.md ${CONTAINER_HOME}/extra_startup_message.md
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/password_startup_warning.md ${CONTAINER_HOME}/.startup_files/password_startup_warning.md
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/https_startup_warning.md ${CONTAINER_HOME}/.startup_files/https_startup_warning.md
+COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/html_message.md ${CONTAINER_HOME}/html_message.md
+COPY --chown=root:root system_files/entrypoint.sh /root/.startup_files/entrypoint.sh
+COPY --chown=root:root system_files/adj_user.sh /root/.startup_files/adj_user.sh
 
 USER root
-ENTRYPOINT ["bash", "/home/rep/.startup_files/entrypoint.sh"]
+RUN echo "\nserver-user=${CONTAINER_USER}" >> /etc/rstudio/rserver.conf
+RUN echo "\nauth-minimum-user-id=${CONTAINER_UID}" >> /etc/rstudio/rserver.conf
 
+ENV USE_PASS=true
 
+USER root
+ENTRYPOINT ["bash", "/root/.startup_files/entrypoint.sh"]
