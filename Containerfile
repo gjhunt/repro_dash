@@ -3,7 +3,7 @@
 # ------------------------------
 FROM ubuntu:24.04
 
-ARG R_VER=4.5.1
+ARG R_VER=4.5.2
 ARG PY_VER=3.13.7
 ARG TZ=US/Eastern
 
@@ -117,7 +117,10 @@ WORKDIR ${CONTAINER_HOME}
 # Install R kernel for jupyter
 RUN cd ${CONTAINER_HOME}/.venvs/jupyter_dir && \
     . jupyter_venv/bin/activate && \
-    Rscript -e "IRkernel::installspec(name='R_4_5_1', displayname='R (4.5.1)', user=TRUE)"
+    Rscript -e "IRkernel::installspec( \
+        name = 'R_${R_VER}', \
+    	displayname = 'R (${R_VER})', \
+	    user = TRUE)"
 
 # ------------------------------
 # Setup nginx
