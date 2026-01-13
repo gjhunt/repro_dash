@@ -26,7 +26,7 @@ run_v:
 		--name $(CONTAINER_NAME) \
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
-		-v /home/greg/Desktop/test_dir:/home/rep/test_dir \
+		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
 		gjhunt/repro_dash:24.04$(BUILD_TAG)
 
 run_v_keepid:
@@ -36,7 +36,7 @@ run_v_keepid:
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
 		--userns=keep-id \
-		-v /home/greg/Desktop/test_dir:/home/rep/test_dir \
+		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
 		gjhunt/repro_dash:24.04$(BUILD_TAG)
 
 
@@ -48,7 +48,7 @@ run_v_nouserns:
 		-e USE_PASS=true \
 		-e HOST_UID=$$(id -u) \
 		-e HOST_GID=$$(id -g) \
-		-v /home/greg/Desktop/test_dir:/home/rep/test_dir \
+		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
 		gjhunt/repro_dash:24.04$(BUILD_TAG)
 
 build-repro:

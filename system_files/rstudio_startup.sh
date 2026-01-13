@@ -21,4 +21,4 @@ fi
 
 # 4. Start RStudio Server
 #    Even though it's installed as root, rep can start it
-nohup sudo rstudio-server start > "/home/rep/rstudio_error.log" 2>&1 &
+nohup sudo rstudio-server start > "${CONTAINER_HOME}/rstudio_error.log" 2>&1 &

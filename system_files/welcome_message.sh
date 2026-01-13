@@ -1,4 +1,4 @@
-message_content=$(cat ${CONTAINER_HOME}/extra_startup_message.md)
+message_content=$(envsubst '${CONTAINER_HOME}' < ${CONTAINER_HOME}/extra_startup_message.md)
 rm ${CONTAINER_HOME}/extra_startup_message.md
 
 if [[ $USE_HTTPS == true ]]; then

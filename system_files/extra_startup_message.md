@@ -1,3 +1,3 @@
 You can add a custom message here 
 by copying a markdown file into 
-/home/rep/extra_startup_message.md
+${CONTAINER_HOME}/extra_startup_message.md
