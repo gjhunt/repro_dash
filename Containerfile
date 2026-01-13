@@ -102,16 +102,18 @@ RUN mise install python ${PY_VER} && \
 # ------------------------------
 RUN Rscript -e "install.packages('pak', repos='https://cloud.r-project.org')" && \
     Rscript -e "pak::pkg_install('IRkernel/IRkernel')" && \
-    Rscript -e "pak::pkg_install('rmarkdown')"
+    Rscript -e "pak::pkg_install('rmarkdown@2.30')"
 
 # ------------------------------
 # Setup Python venv for Jupyter
 # ------------------------------
 WORKDIR ${CONTAINER_HOME}/.venvs/jupyter_dir
+COPY system_files/requirements.txt requirements.txt
 RUN mise use python@${PY_VER} && \
     python -m venv jupyter_venv && \
     . jupyter_venv/bin/activate && \
-    pip install --upgrade pip jupyter ipykernel jupytext
+    pip install --upgrade pip && \
+    pip install -r requirements.txt
 WORKDIR ${CONTAINER_HOME}
 
 # Install R kernel for jupyter
@@ -246,6 +248,10 @@ RUN echo "\nserver-user=${CONTAINER_USER}" >> /etc/rstudio/rserver.conf
 RUN echo "\nauth-minimum-user-id=${CONTAINER_UID}" >> /etc/rstudio/rserver.conf
 
 ENV USE_PASS=true
+ENV USE_HTTPS=false
+
+# add jenv shortcut
+RUN echo "alias jenv='source ~/.venvs/jupyter_dir/jupyter_venv/bin/activate'" >> ${CONTAINER_HOME}/.bashrc
 
 USER root
 ENTRYPOINT ["bash", "/root/.startup_files/entrypoint.sh"]

@@ -27,6 +27,15 @@ Access your containerized dashboard here:
 
 🌐 ${PROTOCOL}://localhost:8080 ${https_content} ${pass_content}
 
+## 🐍 Python Virtual Environment: 
+
+There is a python virtual environment already configured. 
+It can be activated with the command:
+
+jenv
+
+It already has some basic tools installed like jupyter and jupytext. 
+
 ---
 
 ${message_content}
