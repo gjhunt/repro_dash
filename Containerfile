@@ -93,13 +93,20 @@ RUN echo 'export PATH=${CONTAINER_HOME}/.local/share/mise/shims:$PATH' | envsubs
 # ------------------------------
 RUN mise install python ${PY_VER} && \
     mise use -g python@${PY_VER} && \
-    mise plugin add r && \
+    mise plugins install r https://github.com/mise-plugins/mise-r.git && \
     mise install r ${R_VER} && \
     mise use -g r@${R_VER}
 
 # ------------------------------
 # Install R packages and kernels
 # ------------------------------
+USER root
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libuv1-dev \
+        libzmq3-dev
+
+USER ${CONTAINER_USER}
 RUN Rscript -e "install.packages('pak', repos='https://cloud.r-project.org')" && \
     Rscript -e "pak::pkg_install('IRkernel/IRkernel')" && \
     Rscript -e "pak::pkg_install('rmarkdown@2.30')"
