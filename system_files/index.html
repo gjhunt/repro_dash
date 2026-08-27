@@ -3,188 +3,846 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analysis Dashboard</title>
+
+<title>Analysis Workspace</title>
+
 <style>
+    :root {
+        color-scheme: light;
+
+        --background: #f4f6f8;
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --border: #dfe4ea;
+
+        --text: #18212f;
+        --text-muted: #667085;
+
+        --primary: #0866c6;
+        --primary-hover: #0758aa;
+        --primary-soft: #eaf3fc;
+
+        --success: #16815d;
+
+        --shadow:
+            0 1px 2px rgba(16, 24, 40, 0.04),
+            0 4px 12px rgba(16, 24, 40, 0.05);
+
+        --radius: 12px;
+        --content-width: 1280px;
+    }
+
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+
+        --background: #10141b;
+        --surface: #181d26;
+        --surface-muted: #202630;
+        --border: #303846;
+
+        --text: #edf1f7;
+        --text-muted: #9ca6b5;
+
+        --primary: #4ba3f5;
+        --primary-hover: #72b8f8;
+        --primary-soft: #182d43;
+
+        --success: #4cc295;
+
+        --shadow:
+            0 1px 2px rgba(0, 0, 0, 0.25),
+            0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html {
+        min-height: 100%;
+    }
+
     body {
+        min-height: 100vh;
         margin: 0;
-        font-family: "Segoe UI", sans-serif;
-        background: #f5f6fa;
-        color: #2f3640;
+        background: var(--background);
+        color: var(--text);
+        font-family:
+            Inter,
+            ui-sans-serif,
+            system-ui,
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            sans-serif;
+        line-height: 1.5;
     }
 
-    header {
-        background: linear-gradient(120deg, #00b4d8, #0077b6);
-        color: white;
-        padding: 2rem;
-        text-align: center;
-        font-size: 2.5rem;
-        font-weight: bold;
+    button,
+    a {
+        font: inherit;
     }
 
-    main {
-        padding: 2rem;
-        max-width: 1400px;
+    .app-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+        width: min(calc(100% - 40px), var(--content-width));
+        min-height: 68px;
         margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
     }
 
-    .grid {
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .brand-mark {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 2rem;
-    }
-
-    .tile {
-        background: white;
-        border-radius: 1rem;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        padding: 2rem;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        transition: transform 0.2s;
-    }
-
-    .tile:hover {
-        transform: translateY(-5px);
-    }
-
-    .tile h2 {
-        margin-bottom: 1rem;
-        font-size: 1.5rem;
-        color: #0077b6;
-    }
-
-    .tile p {
-        font-size: 1rem;
-        margin-bottom: 1.5rem;
-        flex-grow: 1;
-    }
-
-    .button-row {
-        display: flex;
-        gap: 1rem;
-    }
-
-    .button {
-        padding: 0.75rem 1.5rem;
-        background: #00b4d8;
+        place-items: center;
+        border-radius: 9px;
+        background: var(--primary);
         color: white;
-        border-radius: 0.5rem;
-        text-decoration: none;
-        font-weight: bold;
-        transition: background 0.3s ease;
+        font-size: 0.75rem;
+        font-weight: 750;
+        letter-spacing: 0.04em;
+    }
+
+    .brand-text {
+        min-width: 0;
+    }
+
+    .brand-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .brand-subtitle {
+        margin: 2px 0 0;
+        color: var(--text-muted);
+        font-size: 0.78rem;
+    }
+
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .environment-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    .environment-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+    }
+
+    .icon-button {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--text);
         cursor: pointer;
     }
 
+    .icon-button:hover {
+        background: var(--surface-muted);
+    }
+
+    .icon-button svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    main {
+        width: min(calc(100% - 40px), var(--content-width));
+        margin: 0 auto;
+        padding: 44px 0 56px;
+    }
+
+    .page-intro {
+        margin-bottom: 28px;
+    }
+
+    .page-intro h1 {
+        margin: 0;
+        font-size: clamp(1.65rem, 3vw, 2.2rem);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+    }
+
+    .page-intro p {
+        max-width: 680px;
+        margin: 10px 0 0;
+        color: var(--text-muted);
+        font-size: 0.98rem;
+    }
+
+    .section-label {
+        margin: 0 0 12px;
+        color: var(--text-muted);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .service-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 22px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .service-icon {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.03em;
+    }
+
+    .card-heading {
+        min-width: 0;
+    }
+
+    .card h2 {
+        margin: 1px 0 3px;
+        font-size: 1.05rem;
+        line-height: 1.3;
+    }
+
+    .card-description {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+    }
+
+    .service-path {
+        display: block;
+        margin: 20px 0;
+        padding: 9px 11px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        font-family:
+            "SFMono-Regular",
+            Consolas,
+            "Liberation Mono",
+            monospace;
+        font-size: 0.78rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: auto;
+    }
+
+    .button {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 13px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 0.86rem;
+        font-weight: 650;
+        line-height: 1;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+            background-color 120ms ease,
+            border-color 120ms ease,
+            color 120ms ease,
+            transform 120ms ease;
+    }
+
     .button:hover {
-        background: #023e8a;
+        transform: translateY(-1px);
+    }
+
+    .button-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .button-primary:hover {
+        background: var(--primary-hover);
+    }
+
+    .button-secondary {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .button-secondary:hover {
+        background: var(--surface-muted);
+    }
+
+    .button svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .utility-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+        gap: 18px;
+        margin-top: 18px;
+    }
+
+    .utility-card h2 {
+        margin: 0;
+        font-size: 1.05rem;
+    }
+
+    .utility-card > p {
+        margin: 7px 0 17px;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+    }
+
+    .command-wrapper {
+        display: flex;
+        align-items: stretch;
+        gap: 9px;
     }
 
     pre {
-        background: #f1f2f6;
-        padding: 0.75rem;
-        border-radius: 0.5rem;
+        min-width: 0;
+        flex: 1;
+        margin: 0;
+        padding: 11px 13px;
         overflow-x: auto;
-        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-muted);
+        color: var(--text);
+        font-size: 0.8rem;
+        line-height: 1.5;
     }
 
-    /* Message section at bottom */
-    #message-section {
-        background: white;
-        border-radius: 1rem;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        padding: 2rem;
-        margin-top: 3rem;
-        animation: fadeIn 0.5s ease;
+    code {
+        font-family:
+            "SFMono-Regular",
+            Consolas,
+            "Liberation Mono",
+            monospace;
     }
 
-    #message-section h2 {
-        font-size: 1.5rem;
-        color: #0077b6;
-        margin-bottom: 1rem;
+    .message-card {
+        margin-top: 28px;
+    }
+
+    .message-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 13px;
+    }
+
+    .message-heading h2 {
+        margin: 0;
+        font-size: 1.05rem;
+    }
+
+    .message-heading span {
+        color: var(--text-muted);
+        font-size: 0.78rem;
     }
 
     #message {
-        font-size: 1rem;
-        line-height: 1.6;
-        color: #2f3640;
+        min-height: 24px;
+        color: var(--text-muted);
+        font-size: 0.92rem;
     }
 
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
+    #message > :first-child {
+        margin-top: 0;
+    }
+
+    #message > :last-child {
+        margin-bottom: 0;
+    }
+
+    .toast {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 100;
+        max-width: min(360px, calc(100% - 40px));
+        padding: 11px 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow);
+        font-size: 0.86rem;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+        transition:
+            opacity 160ms ease,
+            transform 160ms ease;
+    }
+
+    .toast.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .button:focus-visible,
+    .icon-button:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 940px) {
+        .service-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .utility-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .header-inner,
+        main {
+            width: min(calc(100% - 28px), var(--content-width));
+        }
+
+        .header-inner {
+            min-height: 62px;
+        }
+
+        .brand-subtitle,
+        .environment-badge {
+            display: none;
+        }
+
+        main {
+            padding-top: 32px;
+        }
+
+        .service-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .command-wrapper {
+            flex-direction: column;
+        }
+
+        .command-wrapper .button {
+            align-self: flex-start;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+        }
     }
 </style>
 </head>
+
 <body>
 
-<header>Analysis Dashboard</header>
+<header class="app-header">
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">AD</div>
+
+            <div class="brand-text">
+                <p class="brand-title">Analysis Workspace</p>
+                <p class="brand-subtitle">Interactive container environment</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="environment-badge">
+                <span class="environment-dot" aria-hidden="true"></span>
+                Podman environment
+            </div>
+
+            <button
+                id="theme-toggle"
+                class="icon-button"
+                type="button"
+                aria-label="Toggle dark mode"
+                title="Toggle dark mode"
+            >
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                >
+                    <path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3Z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+</header>
 
 <main>
-    <section class="grid">
-        <div class="tile jupyterlab">
-            <h2>Access JupyterLab</h2>
-            <p>Click below to launch JupyterLab in a new window:</p>
-            <div class="button-row">
-                <a href="https://localhost:8080/jupyter/" target="_blank" class="button">Launch</a>
-                <button class="button" onclick="copyText('https://localhost:8080/jupyter/')">Copy Link</button>
-            </div>
-        </div>
-
-        <div class="tile rstudio">
-            <h2>Access RStudio</h2>
-            <p>Click below to launch RStudio in a new window:</p>
-            <div class="button-row">
-                <a href="https://localhost:8080/rstudio/" target="_blank" class="button">Launch</a>
-                <button class="button" onclick="copyText('https://localhost:8080/rstudio/')">Copy Link</button>
-            </div>
-        </div>
-
-        <div class="tile desktop">
-            <h2>Virtual Desktop</h2>
-            <p>Click below to open a virtual desktop environment:</p>
-            <div class="button-row">
-                <a href="https://localhost:8080/novnc/vnc.html" target="_blank" class="button">Open Desktop</a>
-                <button class="button" onclick="copyText('https://localhost:8080/novnc/')">Copy Link</button>
-            </div>
-        </div>
-
-        <div class="tile export">
-            <h2>Export Files</h2>
-            <p>To copy all files from <code>/root/analysis</code> to your local system</p>
-            <pt>Use command below, replacing &lt;container_name&gt;. </pt>
-            <pre><code id="podman-command">podman cp &lt;container_name&gt;:/root/analysis ./analysis_files</code></pre>
-            <div class="button-row">
-                <button class="button" onclick="copyText(document.getElementById('podman-command').textContent)">Copy Command</button>
-            </div>
-        </div>
+    <section class="page-intro">
+        <h1>Interactive analysis tools</h1>
+        <p>
+            Open a development environment, access the virtual desktop, or
+            export files from the active container.
+        </p>
     </section>
 
-    <!-- Static Message Section -->
-    <section id="message-section">
-        <!--h2>Container Message</h2-->
-        <div id="message">Loading...</div>
+    <p class="section-label">Applications</p>
+
+    <section class="service-grid" aria-label="Available applications">
+        <article class="card">
+            <div class="card-header">
+                <div class="service-icon" aria-hidden="true">JL</div>
+
+                <div class="card-heading">
+                    <h2>JupyterLab</h2>
+                    <p class="card-description">
+                        Work with notebooks, terminals, files, and interactive kernels.
+                    </p>
+                </div>
+            </div>
+
+            <code class="service-path">/jupyter/</code>
+
+            <div class="card-actions">
+                <a
+                    href="/jupyter/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="button button-primary"
+                >
+                    Open JupyterLab
+                </a>
+
+                <button
+                    type="button"
+                    class="button button-secondary copy-url"
+                    data-path="/jupyter/"
+                >
+                    Copy URL
+                </button>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-header">
+                <div class="service-icon" aria-hidden="true">R</div>
+
+                <div class="card-heading">
+                    <h2>RStudio</h2>
+                    <p class="card-description">
+                        Develop and run R scripts, projects, packages, and reports.
+                    </p>
+                </div>
+            </div>
+
+            <code class="service-path">/rstudio/</code>
+
+            <div class="card-actions">
+                <a
+                    href="/rstudio/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="button button-primary"
+                >
+                    Open RStudio
+                </a>
+
+                <button
+                    type="button"
+                    class="button button-secondary copy-url"
+                    data-path="/rstudio/"
+                >
+                    Copy URL
+                </button>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-header">
+                <div class="service-icon" aria-hidden="true">VNC</div>
+
+                <div class="card-heading">
+                    <h2>Virtual Desktop</h2>
+                    <p class="card-description">
+                        Open a browser-based desktop session through noVNC.
+                    </p>
+                </div>
+            </div>
+
+            <code class="service-path">/novnc/vnc.html</code>
+
+            <div class="card-actions">
+                <a
+                    href="/novnc/vnc.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="button button-primary"
+                >
+                    Open Desktop
+                </a>
+
+                <button
+                    type="button"
+                    class="button button-secondary copy-url"
+                    data-path="/novnc/vnc.html"
+                >
+                    Copy URL
+                </button>
+            </div>
+        </article>
+    </section>
+
+    <section class="utility-grid" aria-label="Workspace utilities">
+        <article class="card utility-card">
+            <h2>Export analysis files</h2>
+            <p>
+                Copy the contents of <code>/root/analysis</code> from the
+                container to your local working directory.
+            </p>
+
+            <div class="command-wrapper">
+                <pre><code id="podman-command">podman cp &lt;container_name&gt;:/root/analysis ./analysis_files</code></pre>
+
+                <button
+                    type="button"
+                    id="copy-command"
+                    class="button button-secondary"
+                >
+                    Copy command
+                </button>
+            </div>
+        </article>
+
+        <article class="card utility-card">
+            <h2>Workspace details</h2>
+            <p>Current application paths are served through this dashboard host.</p>
+
+            <code class="service-path" id="workspace-origin">
+                Detecting host...
+            </code>
+        </article>
+    </section>
+
+    <section class="card message-card" aria-labelledby="message-title">
+        <div class="message-heading">
+            <h2 id="message-title">Container message</h2>
+            <span>message.html</span>
+        </div>
+
+        <div id="message" aria-live="polite">Loading container information...</div>
     </section>
 </main>
 
-<script>
-function copyText(text) {
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    document.body.appendChild(textArea);
-    textArea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textArea);
-    alert('Copied to clipboard!');
-}
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-// Load message.html content
-fetch('/message.html')
-    .then(response => response.text())
-    .then(html => {
-        document.getElementById('message').innerHTML = html;
-    })
-    .catch(err => console.error('Failed to load HTML', err));
+<script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("theme-toggle");
+    const toast = document.getElementById("toast");
+    const workspaceOrigin = document.getElementById("workspace-origin");
+
+    let toastTimer;
+
+    function showToast(message) {
+        window.clearTimeout(toastTimer);
+
+        toast.textContent = message;
+        toast.classList.add("visible");
+
+        toastTimer = window.setTimeout(() => {
+            toast.classList.remove("visible");
+        }, 2200);
+    }
+
+    function fallbackCopy(text) {
+        const textArea = document.createElement("textarea");
+
+        textArea.value = text;
+        textArea.setAttribute("readonly", "");
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+
+        document.body.appendChild(textArea);
+        textArea.select();
+
+        const copied = document.execCommand("copy");
+        document.body.removeChild(textArea);
+
+        if (!copied) {
+            throw new Error("Clipboard copy failed");
+        }
+    }
+
+    async function copyText(text, successMessage = "Copied to clipboard") {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                fallbackCopy(text);
+            }
+
+            showToast(successMessage);
+        } catch (error) {
+            console.error(error);
+            showToast("Could not copy to clipboard");
+        }
+    }
+
+    function applyTheme(theme) {
+        root.dataset.theme = theme;
+        localStorage.setItem("analysis-dashboard-theme", theme);
+    }
+
+    function initializeTheme() {
+        const savedTheme = localStorage.getItem("analysis-dashboard-theme");
+
+        if (savedTheme === "light" || savedTheme === "dark") {
+            applyTheme(savedTheme);
+            return;
+        }
+
+        const prefersDark = window.matchMedia(
+            "(prefers-color-scheme: dark)"
+        ).matches;
+
+        applyTheme(prefersDark ? "dark" : "light");
+    }
+
+    themeToggle.addEventListener("click", () => {
+        const nextTheme =
+            root.dataset.theme === "dark" ? "light" : "dark";
+
+        applyTheme(nextTheme);
+    });
+
+    document.querySelectorAll(".copy-url").forEach((button) => {
+        button.addEventListener("click", () => {
+            const serviceUrl = new URL(
+                button.dataset.path,
+                window.location.origin
+            ).href;
+
+            copyText(serviceUrl, "Service URL copied");
+        });
+    });
+
+    document
+        .getElementById("copy-command")
+        .addEventListener("click", () => {
+            const command = document
+                .getElementById("podman-command")
+                .textContent
+                .trim();
+
+            copyText(command, "Podman command copied");
+        });
+
+    async function loadContainerMessage() {
+        const messageElement = document.getElementById("message");
+
+        try {
+            const response = await fetch("/message.html", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    `Message request returned ${response.status}`
+                );
+            }
+
+            /*
+             * This assumes message.html is generated by a trusted source.
+             * Use textContent or an HTML sanitizer for untrusted content.
+             */
+            messageElement.innerHTML = await response.text();
+        } catch (error) {
+            console.error("Failed to load message.html:", error);
+
+            messageElement.textContent =
+                "Container information is currently unavailable.";
+        }
+    }
+
+    workspaceOrigin.textContent = window.location.origin;
+
+    initializeTheme();
+    loadContainerMessage();
 </script>
 
 </body>
