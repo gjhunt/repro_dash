@@ -1,7 +1,8 @@
 .PHONY: run build all
 
 CONTAINER_NAME := analysis
-BUILD_TAG := _facelift
+BUILD_TAG :=
+UBUNTU_VERSION := 26.04
 PORT := 8080
 
 all: 
@@ -12,14 +13,14 @@ run_https:
 		-p 127.0.0.1:8080:8080 \
 		-e USE_HTTPS=true \
 		-e USE_PASS=true \
-		--name $(CONTAINER_NAME) gjhunt/repro_dash:24.04$(BUILD_TAG)
+		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 run_http:
 	podman run --rm -it \
 		-p 127.0.0.1:$(PORT):8080 \
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
-		--name $(CONTAINER_NAME) gjhunt/repro_dash:24.04$(BUILD_TAG)
+		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 run_v:
 	podman run --rm -it \
 		-p 127.0.0.1:8080:8080 \
@@ -27,7 +28,7 @@ run_v:
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
 		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
-		gjhunt/repro_dash:24.04$(BUILD_TAG)
+		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 run_v_keepid:
 	podman run --rm -it \
@@ -37,7 +38,7 @@ run_v_keepid:
 		-e USE_PASS=true \
 		--userns=keep-id \
 		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
-		gjhunt/repro_dash:24.04$(BUILD_TAG)
+		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 
 run_v_nouserns:
@@ -49,7 +50,7 @@ run_v_nouserns:
 		-e HOST_UID=$$(id -u) \
 		-e HOST_GID=$$(id -g) \
 		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
-		gjhunt/repro_dash:24.04$(BUILD_TAG)
+		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 build-repro:
 	podman build \
@@ -57,7 +58,7 @@ build-repro:
 		--build-arg CONTAINER_UID=1000 \
 		--build-arg CONTAINER_GID=1000 \
 		--build-arg CONTAINER_HOME=/home/repro \
-		 -t gjhunt/repro_dash:24.04$(BUILD_TAG) .
+		 -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) .
 
 build-root:
 	podman build \
@@ -65,14 +66,14 @@ build-root:
 		--build-arg CONTAINER_UID=0 \
 		--build-arg CONTAINER_GID=0 \
 		--build-arg CONTAINER_HOME=/root \
-		 -t gjhunt/repro_dash:24.04$(BUILD_TAG)-root .
+		 -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)-root .
 
 build-nc:
-	podman build --no-cache -t gjhunt/repro_dash:24.04$(BUILD_TAG) .	
+	podman build --no-cache -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) .	
 
 push:
-	podman tag gjhunt/repro_dash:24.04$(BUILD_TAG) docker.io/gjhunt/repro_dash:24.04$(BUILD_TAG)
-	podman push docker.io/gjhunt/repro_dash:24.04$(BUILD_TAG)
+	podman tag gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) docker.io/gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
+	podman push docker.io/gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 checkp:
 	podman port $(CONTAINER_NAME) | while read line; do \

@@ -1,10 +1,10 @@
 # ------------------------------
 # Base Image and Build Args
 # ------------------------------
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
-ARG R_VER=4.5.2
-ARG PY_VER=3.13.7
+ARG R_VER=4.6.2
+ARG PY_VER=3.14.10
 ARG TZ=US/Eastern
 
 # build args and env vars
@@ -144,17 +144,16 @@ RUN rm -f /etc/nginx/sites-enabled/default /etc/nginx/conf.d/*
 # Install RStudio Server (root)
 # --------------------------------------
 USER root
-RUN mkdir -p /etc/rstudio
 
-# Create directory and install RStudio Server
-RUN apt-get update && \
-    apt-get install -y libclang-14-dev libclang-dev \
-    && apt --fix-broken install -y
-
+# Keep package lists until the local .deb dependencies have been resolved.
 RUN mkdir -p /etc/rstudio \
-    && wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2025.05.1-513-amd64.deb \
-    && gdebi -n rstudio-server-2025.05.1-513-amd64.deb \
-    && rm rstudio-server-2025.05.1-513-amd64.deb
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libclang-dev \
+    && wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2026.10.1-239-amd64.deb \
+    && apt-get install -y ./rstudio-server-2026.10.1-239-amd64.deb \
+    && rm rstudio-server-2026.10.1-239-amd64.deb \
+    && rm -rf /var/lib/apt/lists/*
 
 # --------------------------------------
 # novnc startup (${CONTAINER_USER})
@@ -187,9 +186,9 @@ USER ${CONTAINER_USER}
 # Install quarto
 # ------------------------------
 USER root
-RUN wget https://github.com/quarto-dev/quarto-cli/releases/download/v1.6.39/quarto-1.6.39-linux-amd64.deb && \
-    gdebi -n quarto-1.6.39-linux-amd64.deb && \
-    rm quarto-1.6.39-linux-amd64.deb
+RUN wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb \
+    && apt-get install -y ./quarto-1.10.19-linux-amd64.deb \
+    && rm quarto-1.10.19-linux-amd64.deb
 USER ${CONTAINER_USER}
 
 
