@@ -1,12 +1,24 @@
 # ------------------------------
 # Base Image and Build Args
 # ------------------------------
-FROM ubuntu:26.04
+# Everything below is pinned so a rebuild gives the same image.
+# To update: bump SNAPSHOT_DATE and any versions here, then rebuild.
+# New base digest: podman pull ubuntu:26.04 && podman image inspect ubuntu:26.04 --format '{{.Digest}}'
+ARG UBUNTU_DIGEST=sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+FROM docker.io/library/ubuntu:26.04@${UBUNTU_DIGEST}
 
 ARG R_VER=4.6.2
 ARG PY_VER=3.14.10
 ARG NOVNC_VER=v1.7.0
 ARG WEBSOCKIFY_VER=v0.13.0
+# One date freezes both Ubuntu's apt archive (snapshot.ubuntu.com)
+# and CRAN (Posit Package Manager), format YYYY-MM-DD
+ARG SNAPSHOT_DATE=2026-12-14
+ARG MISE_VERSION=v2026.12.8
+ARG MISE_R_REF=375857a443b28edee34070c58cc9cab3f495b5fc
+ARG IRKERNEL_VER=1.3.2
+ARG RMARKDOWN_VER=2.30
+ARG PIP_VER=26.3.1
 ARG TZ=US/Eastern
 
 # build args and env vars
@@ -59,6 +71,13 @@ WORKDIR ${CONTAINER_HOME}
 # Root: install system packages
 # ------------------------------
 USER root
+# The bare base image has no CA certificates, and snapshot.ubuntu.com is
+# HTTPS-only, so install them from the live archive first.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+# Point every later apt call at the Ubuntu archive as it was on SNAPSHOT_DATE
+RUN echo "APT::Snapshot \"$(echo ${SNAPSHOT_DATE} | tr -d -)T000000Z\";" > /etc/apt/apt.conf.d/50snapshot
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y \
         tree emacs curl less wget git cmake gdebi-core \
@@ -77,7 +96,7 @@ RUN apt-get update && apt-get -y upgrade \
 # Install mise (user-local)
 # ------------------------------
 USER ${CONTAINER_USER}
-RUN curl https://mise.run | sh
+RUN curl https://mise.run | MISE_VERSION=${MISE_VERSION} sh
 
 ENV PATH="${CONTAINER_HOME}/.local/bin:$PATH"
 RUN echo 'export PATH=${CONTAINER_HOME}/.local/bin:$PATH' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
@@ -95,7 +114,7 @@ RUN echo 'export PATH=${CONTAINER_HOME}/.local/share/mise/shims:$PATH' | envsubs
 # ------------------------------
 RUN mise install python ${PY_VER} && \
     mise use -g python@${PY_VER} && \
-    mise plugins install r https://github.com/mise-plugins/mise-r.git && \
+    mise plugins install r https://github.com/mise-plugins/mise-r.git#${MISE_R_REF} && \
     mise install r ${R_VER} && \
     mise use -g r@${R_VER}
 
@@ -109,9 +128,10 @@ RUN apt-get update && \
         libzmq3-dev
 
 USER ${CONTAINER_USER}
-RUN Rscript -e "install.packages('pak', repos='https://cloud.r-project.org')" && \
-    Rscript -e "pak::pkg_install('IRkernel/IRkernel')" && \
-    Rscript -e "pak::pkg_install('rmarkdown@2.30')"
+# R packages come from CRAN as it was on SNAPSHOT_DATE
+RUN CRAN_SNAPSHOT="https://packagemanager.posit.co/cran/${SNAPSHOT_DATE}" && \
+    Rscript -e "install.packages('pak', repos = '${CRAN_SNAPSHOT}')" && \
+    Rscript -e "options(repos = c(CRAN = '${CRAN_SNAPSHOT}')); pak::pkg_install(c('IRkernel@${IRKERNEL_VER}', 'rmarkdown@${RMARKDOWN_VER}'))"
 
 # ------------------------------
 # Setup Python venv for Jupyter
@@ -121,7 +141,7 @@ COPY system_files/requirements.txt requirements.txt
 RUN mise use python@${PY_VER} && \
     python -m venv jupyter_venv && \
     . jupyter_venv/bin/activate && \
-    pip install --upgrade pip && \
+    pip install pip==${PIP_VER} && \
     pip install -r requirements.txt
 WORKDIR ${CONTAINER_HOME}
 
@@ -192,7 +212,8 @@ RUN tmp="$(mktemp -d)" \
          { inpub = 0 } \
          END { if (n == 0) print "Verification failed: no key found."; exit (bad || n == 0) }'; \
     status=$?; rm -rf "$tmp"; exit $status
-RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
+# Mozilla has no snapshot service, so Firefox stays on its latest release
+RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc snapshot=disable] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
 RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
 RUN apt-get update && apt-get install -y firefox 
 USER ${CONTAINER_USER}
@@ -278,4 +299,6 @@ ENV USE_HTTPS=false
 RUN echo "alias jenv='source ~/.venvs/jupyter_dir/jupyter_venv/bin/activate'" >> ${CONTAINER_HOME}/.bashrc
 
 USER root
+# Build is done: let apt inside the running container use the live archive again
+RUN rm -f /etc/apt/apt.conf.d/50snapshot
 ENTRYPOINT ["bash", "/root/.startup_files/entrypoint.sh"]
