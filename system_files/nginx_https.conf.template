@@ -87,7 +87,7 @@ http {
         }
 
         location = /novnc/ {
-            return 302 https://$host:8443/novnc/vnc.html;
+            return 302 /novnc/vnc.html;
         }
     }
 }
