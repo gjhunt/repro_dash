@@ -5,6 +5,8 @@ FROM ubuntu:26.04
 
 ARG R_VER=4.6.2
 ARG PY_VER=3.14.10
+ARG NOVNC_VER=v1.7.0
+ARG WEBSOCKIFY_VER=v0.13.0
 ARG TZ=US/Eastern
 
 # build args and env vars
@@ -160,8 +162,12 @@ RUN mkdir -p /etc/rstudio \
 # --------------------------------------
 USER ${CONTAINER_USER}
 WORKDIR ${CONTAINER_HOME}/.startup_files
-RUN git clone https://github.com/novnc/noVNC.git
-RUN rm -rf noVNC/.git noVNC/.github noVNC/docs noVNC/tests noVNC/po noVNC/snap noVNC/utils/websockify \
+# Pin noVNC and websockify so the build is repeatable and novnc_proxy
+# doesn't fall back to cloning websockify from GitHub at container start.
+RUN git clone --depth 1 --branch ${NOVNC_VER} https://github.com/novnc/noVNC.git \
+    && git clone --depth 1 --branch ${WEBSOCKIFY_VER} https://github.com/novnc/websockify.git noVNC/utils/websockify
+RUN rm -rf noVNC/.git noVNC/.github noVNC/docs noVNC/tests noVNC/po noVNC/snap \
+    noVNC/utils/websockify/.git noVNC/utils/websockify/.github noVNC/utils/websockify/tests \
     && rm -f noVNC/README.md noVNC/LICENSE.txt noVNC/AUTHORS noVNC/.gitmodules \
     noVNC/eslint.config.mjs noVNC/karma.conf.js noVNC/package.json noVNC/defaults.json \
     noVNC/mandatory.json noVNC/.gitignore noVNC/CHANGES.txt noVNC/COPYING noVNC/Makefile \
@@ -176,7 +182,16 @@ WORKDIR ${CONTAINER_HOME}
 USER root
 RUN install -d -m 0755 /etc/apt/keyrings
 RUN wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- | tee /etc/apt/keyrings/packages.mozilla.org.asc > /dev/null
-RUN gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc | awk '/pub/{getline; gsub(/^ +| +$/,""); if($0 == "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3") print "\nThe key fingerprint matches ("$0").\n"; else print "\nVerification failed: the fingerprint ("$0") does not match the expected one.\n"}'
+# Fail the build unless every key in the file is Mozilla's published signing key.
+# Uses a throwaway keyring (the build has no ~/.gnupg) and gpg's machine-readable output.
+RUN tmp="$(mktemp -d)" \
+    && GNUPGHOME="$tmp" gpg --batch --quiet --with-colons --show-keys /etc/apt/keyrings/packages.mozilla.org.asc \
+    | awk -F: -v want="35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3" \
+        '$1 == "pub" { inpub = 1; next } \
+         $1 == "fpr" && inpub { n++; if ($10 == want) print "The key fingerprint matches (" $10 ")."; else { print "Verification failed: unexpected key fingerprint (" $10 ")."; bad = 1 } } \
+         { inpub = 0 } \
+         END { if (n == 0) print "Verification failed: no key found."; exit (bad || n == 0) }'; \
+    status=$?; rm -rf "$tmp"; exit $status
 RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
 RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
 RUN apt-get update && apt-get install -y firefox 
@@ -230,6 +245,9 @@ COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/nginx.conf.templat
      ${CONTAINER_HOME}/.startup_files/
 
 COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/index.html ${CONTAINER_HOME}/www/html/
+# Fill in the container home path shown on the dashboard
+RUN envsubst '${CONTAINER_HOME}' < ${CONTAINER_HOME}/www/html/index.html > /tmp/index.html \
+    && mv /tmp/index.html ${CONTAINER_HOME}/www/html/index.html
 
 # ------------------------------
 # Setup jupyter lab

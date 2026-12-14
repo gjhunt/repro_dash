@@ -23,6 +23,10 @@ else
     # Disable authentication in rserver.conf (for dev use only)
     #sed -i 's/auth-none=0/auth-none=1/g' /etc/rstudio/rserver.conf
     export REP_PASS=${CONTAINER_USER}
+    echo "=========================================="
+    echo "🚨🚨🚨 WARNING: PASSWORDS ARE DISABLED (USE_PASS=${USE_PASS}) 🚨🚨🚨"
+    echo "Jupyter, RStudio and the virtual desktop are effectively unprotected."
+    echo "=========================================="
 fi
 
 # 2. Apply password for user

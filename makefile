@@ -1,7 +1,7 @@
 .PHONY: run build all
 
-CONTAINER_NAME := analysis
-BUILD_TAG :=
+CONTAINER_NAME := test_container
+BUILD_TAG := -dev
 UBUNTU_VERSION := 26.04
 PORT := 8080
 

@@ -12,7 +12,24 @@ fi
 if [[ $USE_PASS == true ]]; then
     pass_content=$(cat ${CONTAINER_HOME}/.startup_files/password_startup_warning.md)
 else
-    pass_content=''    
+    pass_content=$(cat <<WARN
+
+
+############################################################
+🚨🚨🚨  WARNING: PASSWORDS ARE DISABLED (USE_PASS=${USE_PASS})  🚨🚨🚨
+############################################################
+
+- Jupyter has no token and no cross-site (XSRF) protection.
+  Any website open in your browser can run code in this
+  container through Jupyter.
+- The virtual desktop has no password.
+- The RStudio password is the username: '${CONTAINER_USER}'.
+
+Only use this for throwaway work, and never publish port
+8080 beyond 127.0.0.1. Restart with USE_PASS=true to fix.
+############################################################
+WARN
+)
 fi
 
 

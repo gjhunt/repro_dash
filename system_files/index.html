@@ -671,12 +671,12 @@
         <article class="card utility-card">
             <h2>Export analysis files</h2>
             <p>
-                Copy the contents of <code>/root/analysis</code> from the
+                Copy the contents of <code>${CONTAINER_HOME}/analysis</code> from the
                 container to your local working directory.
             </p>
 
             <div class="command-wrapper">
-                <pre><code id="podman-command">podman cp &lt;container_name&gt;:/root/analysis ./analysis_files</code></pre>
+                <pre><code id="podman-command">podman cp &lt;container_name&gt;:${CONTAINER_HOME}/analysis ./analysis_files</code></pre>
 
                 <button
                     type="button"
