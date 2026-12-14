@@ -16,6 +16,14 @@ fi
 # --------------------------
 # rstudio and password setup
 # --------------------------
+# Passwords are on unless USE_PASS is explicitly turned off
+# (anything other than false/0/no/off, including unset, means on).
+case "${USE_PASS,,}" in
+    false|0|no|off) USE_PASS=false ;;
+    *) USE_PASS=true ;;
+esac
+export USE_PASS
+
 if [[ $USE_PASS == true ]]; then
     export REP_PASS=$(openssl rand -hex 32)
 

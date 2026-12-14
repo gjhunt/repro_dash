@@ -1,5 +1,5 @@
 : "${USE_HTTPS:=false}"
-: "${USE_PASS:=false}"
+: "${USE_PASS:=true}"
 
 export USE_HTTPS USE_PASS
 

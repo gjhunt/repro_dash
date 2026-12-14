@@ -30,7 +30,6 @@ if [[ $USE_PASS == true ]]; then
         --NotebookApp.disable_check_xsrf=False \
         --notebook-dir=${CONTAINER_HOME} \
         --NotebookApp.base_url=/jupyter/ \
-        --NotebookApp.allow_origin='*' \
         $root_opt \
         > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
 else
@@ -44,7 +43,6 @@ else
         --NotebookApp.disable_check_xsrf=True \
         --notebook-dir=${CONTAINER_HOME} \
         --NotebookApp.base_url=/jupyter/ \
-        --NotebookApp.allow_origin='*' \
         $root_opt \
         > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
 fi
