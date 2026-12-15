@@ -13,36 +13,26 @@ if [[ $CONTAINER_USER == 'root' ]]; then
 fi
 
 if [[ $USE_PASS == true ]]; then
-    # Jupyter token
-    export JUPYTER_TOKEN=$(openssl rand -hex 32)
+    # Jupyter token (kept out of the environment so kernels can't read it)
+    jupyter_token=$(openssl rand -hex 32)
+    xsrf_off=False
 
-
-    echo "🔑 Jupyter password: ${JUPYTER_TOKEN}"
+    echo "🔑 Jupyter password: ${jupyter_token}"
     echo "---"
-
-    # 2. Start Jupyter Lab
-    nohup jupyter lab \
-        --ip="127.0.0.1" \
-        --port=8888 \
-        --no-browser \
-        --NotebookApp.password='' \
-        --NotebookApp.token="${JUPYTER_TOKEN}" \
-        --NotebookApp.disable_check_xsrf=False \
-        --notebook-dir=${CONTAINER_HOME} \
-        --NotebookApp.base_url=/jupyter/ \
-        $root_opt \
-        > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
 else
-    # 2. Start Jupyter Lab (w/o password)
-    nohup jupyter lab \
-        --ip="127.0.0.1" \
-        --port=8888 \
-        --no-browser \
-        --NotebookApp.password='' \
-        --NotebookApp.token='' \
-        --NotebookApp.disable_check_xsrf=True \
-        --notebook-dir=${CONTAINER_HOME} \
-        --NotebookApp.base_url=/jupyter/ \
-        $root_opt \
-        > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &
+    # No token and no XSRF check (see the USE_PASS=false warning)
+    jupyter_token=''
+    xsrf_off=True
 fi
+
+# Start Jupyter Lab (Jupyter Server 2 option names)
+nohup jupyter lab \
+    --ip="127.0.0.1" \
+    --port=8888 \
+    --no-browser \
+    --IdentityProvider.token="${jupyter_token}" \
+    --ServerApp.disable_check_xsrf=${xsrf_off} \
+    --ServerApp.root_dir=${CONTAINER_HOME} \
+    --ServerApp.base_url=/jupyter/ \
+    $root_opt \
+    > ${CONTAINER_HOME}/.logs/jupyter_error.log 2>&1 &

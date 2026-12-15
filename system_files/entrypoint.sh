@@ -57,6 +57,7 @@ nohup rstudio-server start > "${CONTAINER_HOME}/.logs/rstudio_error.log" 2>&1 &
 
 runuser -l ${CONTAINER_USER} -c "export USE_PASS=${USE_PASS};\
     export USE_HTTPS=${USE_HTTPS};\
+    export HOST_PORT=${HOST_PORT:-};\
     export CONTAINER_HOME=${CONTAINER_HOME};\
     export CONTAINER_USER=${CONTAINER_USER};\
     bash ${CONTAINER_HOME}/.startup_files/startup.sh"

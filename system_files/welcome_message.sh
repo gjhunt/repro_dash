@@ -9,6 +9,16 @@ else
     PROTOCOL="http"    
 fi
 
+# The container can't see the host side of -p, so the makefile passes it
+# in as HOST_PORT. Fall back to the default if it wasn't given.
+if [[ -n ${HOST_PORT:-} ]]; then
+    dashboard_url="${PROTOCOL}://localhost:${HOST_PORT}"
+    port_text="port ${HOST_PORT}"
+else
+    dashboard_url="${PROTOCOL}://localhost:8080, or whichever host port you mapped to 8080"
+    port_text="the dashboard port"
+fi
+
 if [[ $USE_PASS == true ]]; then
     pass_content=$(cat ${CONTAINER_HOME}/.startup_files/password_startup_warning.md)
 else
@@ -25,8 +35,8 @@ else
 - The virtual desktop has no password.
 - The RStudio password is the username: '${CONTAINER_USER}'.
 
-Only use this for throwaway work, and never publish port
-8080 beyond 127.0.0.1. Restart with USE_PASS=true to fix.
+Only use this for throwaway work, and never publish
+${port_text} beyond 127.0.0.1. Restart with USE_PASS=true to fix.
 ############################################################
 WARN
 )
@@ -42,7 +52,7 @@ cat <<EOF
 
 Access your containerized dashboard here:  
 
-🌐 ${PROTOCOL}://localhost:8080 ${https_content} ${pass_content}
+🌐 ${dashboard_url} ${https_content} ${pass_content}
 
 ## 🐍 Python Virtual Environment: 
 

@@ -3,14 +3,18 @@
 CONTAINER_NAME := test_container
 BUILD_TAG := -dev
 UBUNTU_VERSION := 26.04
-PORT := 8080
+# Host port for the dashboard and host folder for the run_v* mounts.
+# Override per run, e.g. make run_http PORT=9000 MOUNT=~/data
+PORT ?= 8080
+MOUNT ?= /home/greg/Desktop/test_dir
 
 all: 
 	@echo "Stop."
 
 run_https:
 	podman run --rm -it \
-		-p 127.0.0.1:8080:8080 \
+		-p 127.0.0.1:$(PORT):8080 \
+		-e HOST_PORT=$(PORT) \
 		-e USE_HTTPS=true \
 		-e USE_PASS=true \
 		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
@@ -18,38 +22,42 @@ run_https:
 run_http:
 	podman run --rm -it \
 		-p 127.0.0.1:$(PORT):8080 \
+		-e HOST_PORT=$(PORT) \
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
 		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 run_v:
 	podman run --rm -it \
-		-p 127.0.0.1:8080:8080 \
+		-p 127.0.0.1:$(PORT):8080 \
+		-e HOST_PORT=$(PORT) \
 		--name $(CONTAINER_NAME) \
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
-		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
+		-v $(MOUNT):/home/repro/test_dir \
 		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 run_v_keepid:
 	podman run --rm -it \
-		-p 127.0.0.1:8080:8080 \
+		-p 127.0.0.1:$(PORT):8080 \
+		-e HOST_PORT=$(PORT) \
 		--name $(CONTAINER_NAME) \
 		-e USE_HTTPS=false \
 		-e USE_PASS=true \
 		--userns=keep-id \
-		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
+		-v $(MOUNT):/home/repro/test_dir \
 		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 
 run_v_nouserns:
 	podman run --rm -it \
-		-p 127.0.0.1:8080:8080 \
+		-p 127.0.0.1:$(PORT):8080 \
+		-e HOST_PORT=$(PORT) \
 		--name $(CONTAINER_NAME) \
 		-e USE_HTTPS=true \
 		-e USE_PASS=true \
 		-e HOST_UID=$$(id -u) \
 		-e HOST_GID=$$(id -g) \
-		-v /home/greg/Desktop/test_dir:/home/repro/test_dir \
+		-v $(MOUNT):/home/repro/test_dir \
 		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
 
 build-repro:
