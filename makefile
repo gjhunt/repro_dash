@@ -1,96 +1,66 @@
-.PHONY: run build all
+# repro_dash: build and run the analysis workspace image.
+# Override any variable on the command line, e.g.
+#   make run PORT=9000
+#   make run-mount MOUNT=~/projects/my-analysis
+#   make build ENGINE=docker NOCACHE=1
 
-CONTAINER_NAME := test_container
-BUILD_TAG := -dev
-UBUNTU_VERSION := 26.04
-# Host port for the dashboard and host folder for the run_v* mounts.
-# Override per run, e.g. make run_http PORT=9000 MOUNT=~/data
-PORT ?= 8080
-MOUNT ?= /home/greg/Desktop/test_dir
+# Personal settings and extra targets go in local.mk (gitignored).
+# It is read first, so anything it sets wins over the defaults below.
+-include local.mk
 
-all: 
-	@echo "Stop."
+ENGINE         ?= podman
+IMAGE          ?= docker.io/gjhunt/repro_dash
+UBUNTU_VERSION ?= 26.04
+TAG            ?= $(UBUNTU_VERSION)
+NAME           ?= repro_dash
+PORT           ?= 8080
+MOUNT          ?= $(HOME)/repro_data
+MOUNT_TARGET   ?= /home/repro/work
+# Empty means the host's own platform. Only linux/amd64 builds today.
+PLATFORM       ?=
+# Set NOCACHE=1 to rebuild every layer from scratch
+NOCACHE        ?=
+# e.g. USERNS=keep-id with rootless Podman, so mounted files stay yours
+USERNS         ?=
+# Anything else to pass to "run", e.g. RUN_ARGS="-e USE_PASS=false"
+RUN_ARGS       ?=
+HTTPS          ?= false
 
-run_https:
-	podman run --rm -it \
-		-p 127.0.0.1:$(PORT):8080 \
-		-e HOST_PORT=$(PORT) \
-		-e USE_HTTPS=true \
-		-e USE_PASS=true \
-		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
+BUILD_FLAGS = $(if $(PLATFORM),--platform $(PLATFORM)) \
+              $(if $(filter 1 true yes,$(NOCACHE)),--no-cache)
+RUN_FLAGS   = --rm -it --name $(NAME) \
+              -p 127.0.0.1:$(PORT):8080 -e HOST_PORT=$(PORT) \
+              -e USE_HTTPS=$(HTTPS) \
+              $(if $(USERNS),--userns=$(USERNS)) $(RUN_ARGS)
 
-run_http:
-	podman run --rm -it \
-		-p 127.0.0.1:$(PORT):8080 \
-		-e HOST_PORT=$(PORT) \
-		-e USE_HTTPS=false \
-		-e USE_PASS=true \
-		--name $(CONTAINER_NAME) gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
-run_v:
-	podman run --rm -it \
-		-p 127.0.0.1:$(PORT):8080 \
-		-e HOST_PORT=$(PORT) \
-		--name $(CONTAINER_NAME) \
-		-e USE_HTTPS=false \
-		-e USE_PASS=true \
-		-v $(MOUNT):/home/repro/test_dir \
-		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
+.DEFAULT_GOAL := help
+.PHONY: help build build-root run run-https run-mount
 
-run_v_keepid:
-	podman run --rm -it \
-		-p 127.0.0.1:$(PORT):8080 \
-		-e HOST_PORT=$(PORT) \
-		--name $(CONTAINER_NAME) \
-		-e USE_HTTPS=false \
-		-e USE_PASS=true \
-		--userns=keep-id \
-		-v $(MOUNT):/home/repro/test_dir \
-		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
+help:
+	@echo "make build        build $(IMAGE):$(TAG)"
+	@echo "make build-root   build $(IMAGE):$(TAG)-root (everything runs as root)"
+	@echo "make run          run it over http on 127.0.0.1:$(PORT)"
+	@echo "make run-https    run it over https (self-signed certificate)"
+	@echo "make run-mount    run it with $(MOUNT) mounted at $(MOUNT_TARGET)"
+	@echo "Variables: ENGINE IMAGE TAG NAME PORT MOUNT MOUNT_TARGET PLATFORM NOCACHE USERNS RUN_ARGS HTTPS"
 
-
-run_v_nouserns:
-	podman run --rm -it \
-		-p 127.0.0.1:$(PORT):8080 \
-		-e HOST_PORT=$(PORT) \
-		--name $(CONTAINER_NAME) \
-		-e USE_HTTPS=true \
-		-e USE_PASS=true \
-		-e HOST_UID=$$(id -u) \
-		-e HOST_GID=$$(id -g) \
-		-v $(MOUNT):/home/repro/test_dir \
-		gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
-
-build-repro:
-	podman build \
-		--build-arg CONTAINER_USER=repro \
-		--build-arg CONTAINER_UID=1000 \
-		--build-arg CONTAINER_GID=1000 \
-		--build-arg CONTAINER_HOME=/home/repro \
-		 -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) .
+build:
+	$(ENGINE) build $(BUILD_FLAGS) -t $(IMAGE):$(TAG) .
 
 build-root:
-	podman build \
+	$(ENGINE) build $(BUILD_FLAGS) \
 		--build-arg CONTAINER_USER=root \
 		--build-arg CONTAINER_UID=0 \
 		--build-arg CONTAINER_GID=0 \
 		--build-arg CONTAINER_HOME=/root \
-		 -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)-root .
+		-t $(IMAGE):$(TAG)-root .
 
-build-nc:
-	podman build --no-cache -t gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) .	
+run:
+	$(ENGINE) run $(RUN_FLAGS) $(IMAGE):$(TAG)
 
-push:
-	podman tag gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG) docker.io/gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
-	podman push docker.io/gjhunt/repro_dash:$(UBUNTU_VERSION)$(BUILD_TAG)
+run-https: HTTPS = true
+run-https: run
 
-checkp:
-	podman port $(CONTAINER_NAME) | while read line; do \
-	    mapping=$$(echo $$line | awk -F'->' '{print $$2}' | xargs); \
-	    host_ip=$$(echo $$mapping | awk -F':' '{print $$1}'); \
-	    host_port=$$(echo $$mapping | awk -F':' '{print $$2}'); \
-	    if [ "$$host_ip" = "127.0.0.1" ]; then \
-	        echo "Port $$host_port bound only to localhost"; \
-	    else \
-	        echo "Port $$host_port exposed publicly on $$host_ip"; \
-	    fi; \
-	done
+run-mount:
+	mkdir -p $(MOUNT)
+	$(ENGINE) run $(RUN_FLAGS) -v $(MOUNT):$(MOUNT_TARGET) $(IMAGE):$(TAG)

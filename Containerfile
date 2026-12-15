@@ -82,7 +82,7 @@ RUN apt-get update \
 RUN echo "APT::Snapshot \"$(echo ${SNAPSHOT_DATE} | tr -d -)T000000Z\";" > /etc/apt/apt.conf.d/50snapshot
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y \
-        tree emacs curl less wget git cmake gdebi-core \
+        tree emacs curl less wget git cmake gettext-base \
         dbus-x11 xfce4 xfce4-goodies x11vnc xvfb \
         build-essential gfortran \
         libreadline-dev libncurses-dev libxt-dev libxmu-dev libxpm-dev \
@@ -106,7 +106,7 @@ RUN echo 'export PATH=${CONTAINER_HOME}/.local/bin:$PATH' | envsubst '${CONTAINE
 RUN echo 'eval "$(${CONTAINER_HOME}/.local/bin/mise activate bash --shims)"' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
 
 RUN mkdir -p ${CONTAINER_HOME}/.config/mise && \
-    echo "[env]\nR_EXTRA_CONFIGURE_OPTIONS = \"--enable-R-shlib\"" > ${CONTAINER_HOME}/.config/mise/config.toml
+    printf '[env]\nR_EXTRA_CONFIGURE_OPTIONS = "--enable-R-shlib"\n' > ${CONTAINER_HOME}/.config/mise/config.toml
 
 ENV PATH="${CONTAINER_HOME}/.local/share/mise/shims:$PATH"
 RUN echo 'export PATH=${CONTAINER_HOME}/.local/share/mise/shims:$PATH' | envsubst '${CONTAINER_HOME}' >> ${CONTAINER_HOME}/.bashrc
@@ -127,7 +127,8 @@ USER root
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         libuv1-dev \
-        libzmq3-dev
+        libzmq3-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 USER ${CONTAINER_USER}
 # R packages come from CRAN as it was on SNAPSHOT_DATE
@@ -216,8 +217,9 @@ RUN tmp="$(mktemp -d)" \
     status=$?; rm -rf "$tmp"; exit $status
 # Mozilla has no snapshot service, so Firefox stays on its latest release
 RUN echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc snapshot=disable] https://packages.mozilla.org/apt mozilla main" | tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
-RUN echo '\nPackage: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | tee /etc/apt/preferences.d/mozilla 
-RUN apt-get update && apt-get install -y firefox 
+RUN printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
+RUN apt-get update && apt-get install -y firefox \
+    && rm -rf /var/lib/apt/lists/*
 USER ${CONTAINER_USER}
 
 # ------------------------------
@@ -225,16 +227,18 @@ USER ${CONTAINER_USER}
 # ------------------------------
 USER root
 RUN wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb \
+    && apt-get update \
     && apt-get install -y ./quarto-1.10.19-linux-amd64.deb \
-    && rm quarto-1.10.19-linux-amd64.deb
+    && rm quarto-1.10.19-linux-amd64.deb \
+    && rm -rf /var/lib/apt/lists/*
 USER ${CONTAINER_USER}
 
 
 # ------------------------------
 # https cert
 # ------------------------------
+# (mkcert and libnss3-tools are installed with the system packages above)
 USER root
-RUN apt-get update && apt-get install -y mkcert libnss3-tools
 RUN mkdir -p /root/.startup_files 
 COPY --chown=root:root system_files/make_cert.sh /root/.startup_files/make_cert.sh
 USER ${CONTAINER_USER}
@@ -248,7 +252,7 @@ COPY --chown=root:root system_files/.bash_profile /root/.bash_profile
 COPY --chown=${CONTAINER_USER}:${CONTAINER_USER} system_files/.bash_profile ${CONTAINER_HOME}/.bash_profile
 USER root
 COPY --chown=root:root system_files/rserver.conf /etc/rstudio/rserver.conf
-RUN echo "\nrsession-which-r=$(su - ${CONTAINER_USER} -c "${CONTAINER_HOME}/.local/bin/mise where r")" >> /etc/rstudio/rserver.conf
+RUN printf '\nrsession-which-r=%s\n' "$(su - ${CONTAINER_USER} -c "${CONTAINER_HOME}/.local/bin/mise where r")" >> /etc/rstudio/rserver.conf
 
 # ------------------------------
 # copy nginx config
@@ -291,8 +295,7 @@ COPY --chown=root:root system_files/entrypoint.sh /root/.startup_files/entrypoin
 COPY --chown=root:root system_files/adj_user.sh /root/.startup_files/adj_user.sh
 
 USER root
-RUN echo "\nserver-user=${CONTAINER_USER}" >> /etc/rstudio/rserver.conf
-RUN echo "\nauth-minimum-user-id=${CONTAINER_UID}" >> /etc/rstudio/rserver.conf
+RUN printf 'server-user=%s\nauth-minimum-user-id=%s\n' "${CONTAINER_USER}" "${CONTAINER_UID}" >> /etc/rstudio/rserver.conf
 
 ENV USE_PASS=true
 ENV USE_HTTPS=false
