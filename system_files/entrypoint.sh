@@ -48,7 +48,8 @@ echo "👤 RStudio user: ${CONTAINER_USER}"
 echo "🔑 RStudio password: ${REP_PASS}"
 echo "---"
 
-nohup sudo rstudio-server start > "${CONTAINER_HOME}/.logs/rstudio_error.log" 2>&1 &
+# Already root here, so no sudo needed
+nohup rstudio-server start > "${CONTAINER_HOME}/.logs/rstudio_error.log" 2>&1 &
 
 # --------------------------
 # run user startup and drop into user
@@ -65,4 +66,23 @@ echo "export CONTAINER_HOME=${CONTAINER_HOME}" >> ${CONTAINER_HOME}/.bashrc
 echo "export CONTAINER_USER=${CONTAINER_USER}" >> ${CONTAINER_HOME}/.bashrc
 echo "export CONTAINER_UID=${CONTAINER_UID}" >> ${CONTAINER_HOME}/.bashrc
 echo "export CONTAINER_GID=${CONTAINER_GID}" >> ${CONTAINER_HOME}/.bashrc
+# --------------------------
+# check RStudio actually came up (it starts in the background, so a
+# failure would otherwise only show up as a 502 on /rstudio/)
+# --------------------------
+rstudio_up=false
+for _ in $(seq 1 15); do
+    if (exec 3<>/dev/tcp/127.0.0.1/8787) 2>/dev/null; then
+        rstudio_up=true
+        break
+    fi
+    sleep 1
+done
+if [[ $rstudio_up != true ]]; then
+    echo "=========================================="
+    echo "⚠️  WARNING: RStudio Server did not start (nothing listening on port 8787)."
+    echo "   See ${CONTAINER_HOME}/.logs/rstudio_error.log for the reason."
+    echo "=========================================="
+fi
+
 exec su -l ${CONTAINER_USER}
