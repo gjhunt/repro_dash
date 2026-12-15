@@ -19,6 +19,8 @@ ARG MISE_R_REF=375857a443b28edee34070c58cc9cab3f495b5fc
 ARG IRKERNEL_VER=1.3.2
 ARG RMARKDOWN_VER=2.30
 ARG PIP_VER=26.3.1
+# RStudio publishes one Ubuntu .deb, built on jammy, for Ubuntu 22, 24 and 26
+ARG RSTUDIO_VER=2026.10.1-239
 ARG TZ=US/Eastern
 
 # build args and env vars
@@ -172,9 +174,9 @@ RUN mkdir -p /etc/rstudio \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         libclang-dev \
-    && wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-2026.10.1-239-amd64.deb \
-    && apt-get install -y ./rstudio-server-2026.10.1-239-amd64.deb \
-    && rm rstudio-server-2026.10.1-239-amd64.deb \
+    && wget https://download2.rstudio.org/server/jammy/amd64/rstudio-server-${RSTUDIO_VER}-amd64.deb \
+    && apt-get install -y ./rstudio-server-${RSTUDIO_VER}-amd64.deb \
+    && rm rstudio-server-${RSTUDIO_VER}-amd64.deb \
     && rm -rf /var/lib/apt/lists/*
 
 # --------------------------------------

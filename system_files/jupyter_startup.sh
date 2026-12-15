@@ -22,7 +22,7 @@ if [[ $USE_PASS == true ]]; then
 
     # 2. Start Jupyter Lab
     nohup jupyter lab \
-        --ip="0.0.0.0" \
+        --ip="127.0.0.1" \
         --port=8888 \
         --no-browser \
         --NotebookApp.password='' \
@@ -35,7 +35,7 @@ if [[ $USE_PASS == true ]]; then
 else
     # 2. Start Jupyter Lab (w/o password)
     nohup jupyter lab \
-        --ip="0.0.0.0" \
+        --ip="127.0.0.1" \
         --port=8888 \
         --no-browser \
         --NotebookApp.password='' \
