@@ -23,7 +23,8 @@ Nothing to install on your machine except Podman or Docker.
 
 ## Quickstart
 
-1. Start the container with `podman` (or with `docker`):
+1. Start the container with `podman` (or with `docker`). The image comes from
+   [Docker Hub](https://hub.docker.com/r/gjhunt/repro_dash) and downloads on first run:
 
    ```bash
    podman run --rm -it -p 127.0.0.1:8080:8080 -e HOST_PORT=8080 \
@@ -111,7 +112,8 @@ podman run --rm -it --name myproject \
 
 ## ⚙️ (Advanced) Image tags
 
-`docker.io/gjhunt/repro_dash:<tag>`
+`docker.io/gjhunt/repro_dash:<tag>`, published on
+[Docker Hub](https://hub.docker.com/r/gjhunt/repro_dash).
 
 | Tag | Contents |
 |---|---|
